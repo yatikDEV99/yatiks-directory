@@ -65,6 +65,7 @@ function readMeta(slug) {
     icon: typeof meta.icon === 'string' && meta.icon.trim() ? [...meta.icon.trim()].slice(0, 3).join('') : '',
     thumbnail: pickFile('thumbnail'),
     accent: isHex(meta.accent) ? meta.accent.trim().toLowerCase() : accentFor(slug),
+    fullscreen: meta.fullscreen === true,
     path: `games/${slug}/`,
     _order: Number.isFinite(Number(meta.order)) && meta.order !== '' ? Number(meta.order) : 999,
   };

@@ -1,6 +1,24 @@
 {
   "name": "YATIK'S DIRECTORY",
-  "updated": "2027-01-01T09:23:18.809Z",
-  "count": 0,
-  "games": []
+  "updated": "2027-01-01T09:46:37.330Z",
+  "count": 1,
+  "games": [
+    {
+      "slug": "y-city-multiplayer",
+      "title": "Y City: Yatik Edition",
+      "description": "3D open-city driving and action game set in an Indian sunset city. Drive rickshaws, cabs, trucks and sports cars, run missions, dodge police and tune the graphics.",
+      "author": "Yatik",
+      "tags": [
+        "3D",
+        "Driving",
+        "Action",
+        "Multiplayer"
+      ],
+      "icon": "🏙️",
+      "thumbnail": null,
+      "accent": "#a78bfa",
+      "fullscreen": true,
+      "path": "games/y-city-multiplayer/"
+    }
+  ]
 }

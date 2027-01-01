@@ -285,6 +285,18 @@
     state.lastFocus = link;
     history.pushState({ play: slug }, '', link.getAttribute('href'));
     openBySlug(slug);
+
+    // Games flagged "fullscreen": true in game.json launch straight into
+    // browser fullscreen. This runs inside the click gesture, which is
+    // required for requestFullscreen() to be allowed.
+    const game = state.games.find((g) => g.slug === slug);
+    if (game && game.fullscreen) {
+      try {
+        if (!document.fullscreenElement && els.playerFrame.requestFullscreen) {
+          els.playerFrame.requestFullscreen().catch(() => {});
+        }
+      } catch { /* fullscreen not available — the player still fills the window */ }
+    }
   }
 
   function closePlayer() {

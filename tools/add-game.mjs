@@ -20,6 +20,7 @@
  *   --author <name>    creator credit (default: Yatik)
  *   --accent "#c6ff4a" card glow colour
  *   --thumbnail <file> cover image path inside the game folder
+ *   --fullscreen       open the game straight into browser fullscreen on Play
  *   --push             git add + commit + push after building the catalog
  */
 import { cpSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, renameSync, rmSync, statSync, writeFileSync } from 'node:fs';
@@ -44,7 +45,7 @@ function parseArgs(argv) {
     const a = argv[i];
     if (!a.startsWith('--')) { positional.push(a); continue; }
     const key = a.slice(2);
-    if (key === 'push') { opts.push = true; continue; }
+    if (key === 'push' || key === 'fullscreen') { opts[key] = true; continue; }
     const val = argv[++i];
     if (val === undefined) die(`Missing value for --${key}`);
     opts[key] = val;
@@ -138,6 +139,7 @@ try {
     };
     if (opts.accent) meta.accent = opts.accent;
     if (opts.thumbnail) meta.thumbnail = opts.thumbnail;
+    if (opts.fullscreen) meta.fullscreen = true;
     if (!meta.icon && !opts.thumbnail) delete meta.icon;
     writeFileSync(metaPath, JSON.stringify(meta, null, 2) + '\n', 'utf8');
   }

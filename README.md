@@ -90,7 +90,10 @@ All fields are optional. If the file is missing, the folder name becomes the tit
 | `icon` | Emoji/glyph shown on the cover when there is no `thumbnail`. |
 | `thumbnail` | Path (inside the game folder) to a cover image, e.g. `thumb.png`. |
 | `accent` | Hex color for the card glow (`#rrggbb`). Auto-picked if omitted. |
+| `fullscreen` | `true` makes the game open straight into browser fullscreen when Play is pressed. |
 | `order` | Lower numbers appear first (default `999`, ties sorted A–Z). |
+
+For games that should always open fullscreen, add `"fullscreen": true` to `game.json` (or pass `--fullscreen` to `tools/add-game.mjs`).
 
 ### Tips for games to work in the browser
 
