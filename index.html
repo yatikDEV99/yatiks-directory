@@ -1,0 +1,101 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>YATIK'S DIRECTORY — Play browser games</title>
+  <meta name="description" content="YATIK'S DIRECTORY — a growing collection of browser games by Yatik. Pick a game, press play, and you're in. No downloads, no installs.">
+  <meta name="theme-color" content="#07090f">
+  <meta property="og:title" content="YATIK'S DIRECTORY">
+  <meta property="og:description" content="Browser games by Yatik — pick one, press play, you're in.">
+  <meta property="og:type" content="website">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%23c6ff4a'/%3E%3Cpath d='M18 17h8l6 10 6-10h8L36 34v13h-8V34z' fill='%2307090f'/%3E%3C/svg%3E">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700;12..96,800&family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <div class="bg" aria-hidden="true">
+    <div class="bg-glow bg-glow-a"></div>
+    <div class="bg-glow bg-glow-b"></div>
+    <div class="bg-grid"></div>
+  </div>
+
+  <header class="site-header">
+    <a class="brand" href="#top" aria-label="YATIK'S DIRECTORY — home">
+      <span class="brand-mark" aria-hidden="true">Y</span>
+      <span class="brand-text">YATIK'S <em>DIRECTORY</em></span>
+    </a>
+    <nav class="site-nav" aria-label="Site">
+      <span class="nav-pill" id="gameCount" title="Games in the directory">0 games</span>
+      <a class="nav-link" id="repoLink" target="_blank" rel="noopener">GitHub <span aria-hidden="true">↗</span></a>
+    </nav>
+  </header>
+
+  <main id="top">
+    <section class="hero">
+      <p class="eyebrow"><span class="pulse" aria-hidden="true"></span> Browser game hub <span class="sep" aria-hidden="true">/</span> No installs</p>
+      <h1>Games that run<br><span class="grad">right in your browser.</span></h1>
+      <p class="lede">Welcome to <strong>Yatik's Directory</strong> — a growing collection of browser games. Pick one, press play, and you're in. Nothing to download.</p>
+    </section>
+
+    <section class="controls" aria-label="Find a game">
+      <div class="search">
+        <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M10.5 3a7.5 7.5 0 0 1 5.9 12.13l4.24 4.23-1.42 1.42-4.23-4.24A7.5 7.5 0 1 1 10.5 3Zm0 2a5.5 5.5 0 1 0 0 11 5.5 5.5 0 0 0 0-11Z" fill="currentColor"/></svg>
+        <input id="search" type="search" placeholder="Search games, genres, tags…" autocomplete="off" spellcheck="false" aria-label="Search games">
+        <kbd title="Press / to search">/</kbd>
+      </div>
+      <div class="tags" id="tags" role="group" aria-label="Filter by tag"></div>
+    </section>
+
+    <section class="catalog" aria-label="Games">
+      <div class="results-bar">
+        <span id="resultCount" aria-live="polite"></span>
+        <span class="results-hint" id="resultHint"></span>
+      </div>
+
+      <div id="grid" class="grid"></div>
+
+      <div id="empty" class="state" hidden>
+        <div class="state-art" aria-hidden="true">🕹️</div>
+        <h2 id="emptyTitle">No games here yet</h2>
+        <p id="emptyText">New games are on the way. Check back soon — or head to the GitHub repo and drop one in <code>games/</code>.</p>
+        <div class="state-actions">
+          <button class="btn ghost" id="clearFilters" type="button" hidden>Clear filters</button>
+          <a class="btn" id="emptyRepoLink" target="_blank" rel="noopener">Open the GitHub repo <span aria-hidden="true">↗</span></a>
+        </div>
+      </div>
+
+      <div id="loadError" class="state" hidden>
+        <div class="state-art" aria-hidden="true">📡</div>
+        <h2>Couldn't load the game catalog</h2>
+        <p><code>games.json</code> couldn't be read. If you just uploaded a game, run <code>node tools/build-catalog.mjs</code> and push again.</p>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <p>Built by <strong>Yatik</strong> · Hosted on GitHub Pages · <a id="footerRepoLink" target="_blank" rel="noopener">Source on GitHub</a></p>
+  </footer>
+
+  <!-- Full-screen in-browser player -->
+  <div id="player" class="player" hidden role="dialog" aria-modal="true" aria-labelledby="playerTitle">
+    <div class="player-bar">
+      <button class="btn ghost" id="playerClose" type="button"><span aria-hidden="true">←</span> Back</button>
+      <div class="player-title" id="playerTitle">Game</div>
+      <div class="player-actions">
+        <button class="btn ghost" id="playerFullscreen" type="button" title="Fullscreen"><span aria-hidden="true">⛶</span> <span class="btn-label">Fullscreen</span></button>
+        <a class="btn ghost" id="playerNewTab" target="_blank" rel="noopener" title="Open in a new tab">Open in new tab <span aria-hidden="true">↗</span></a>
+      </div>
+    </div>
+    <iframe id="playerFrame" title="Game player" allow="fullscreen; autoplay; gamepad; clipboard-write; accelerometer; gyroscope" allowfullscreen></iframe>
+  </div>
+
+  <noscript>
+    <div class="noscript">YATIK'S DIRECTORY needs JavaScript to list and launch games. Enable it, or browse <a href="https://github.com/yatikDEV99/yatiks-directory">the repo</a> directly.</div>
+  </noscript>
+
+  <script src="js/app.js"></script>
+</body>
+</html>
