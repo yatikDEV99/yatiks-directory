@@ -1,0 +1,39 @@
+{
+  "name": "YATIK'S DIRECTORY",
+  "updated": "2027-01-01T14:00:50.020Z",
+  "count": 2,
+  "games": [
+    {
+      "slug": "y-city-multiplayer",
+      "title": "Y City: Yatik Edition",
+      "description": "3D open-city driving and action game set in an Indian sunset city. Drive rickshaws, cabs, trucks and sports cars, run missions, dodge police and tune the graphics.",
+      "author": "Yatik",
+      "tags": [
+        "3D",
+        "Driving",
+        "Action",
+        "Multiplayer"
+      ],
+      "icon": "🏙️",
+      "thumbnail": null,
+      "accent": "#a78bfa",
+      "fullscreen": true,
+      "path": "games/y-city-multiplayer/"
+    },
+    {
+      "slug": "night-ward-hush",
+      "title": "Night Ward: Hush",
+      "description": "First-person horror: find three fuses and escape while a blind creature listens through your mic.",
+      "author": "Yatik",
+      "tags": [
+        "Horror",
+        "3D"
+      ],
+      "icon": "🔦",
+      "thumbnail": null,
+      "accent": "#38bdf8",
+      "fullscreen": true,
+      "path": "games/night-ward-hush/"
+    }
+  ]
+}
