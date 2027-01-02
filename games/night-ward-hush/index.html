@@ -30,8 +30,8 @@ select,input{accent-color:#a11;background:#111;color:#ddd;border:1px solid #333;
 .keys{margin-top:24px;font-size:13px;color:#766e64;max-width:36em}
 </style>
 <div class="screen on" id="menu">
-  <h1>HUSH</h1>
-  <p class="sub">St. Ilse Hospital closed years ago. What stayed behind is blind. It listens, to the game and to you. Find three fuses, restore the power, and leave without making a sound.</p>
+  <h1>HUSH · चुप</h1>
+  <p class="sub">You never believed in ghosts. Now you are locked inside the old Shanti Devi Hospital, and Sister Kamla is blind but hears everything. Find three fuses, restore the power, and leave without making a sound.</p>
   <button id="bStart">BEGIN SHIFT</button>
   <button id="bOpt">OPTIONS</button>
   <p class="keys">WASD move · Mouse look · Shift run · C crouch · F flashlight · E use · Esc pause<br>Wear headphones. Your microphone is live: whisper and it must be close, talk and it comes, scream and it charges. Audio is not recorded or sent anywhere.<br>Contains loud screams, sudden faces and flashing light. Face jumpscares can be turned off in Options.</p>
@@ -80,8 +80,9 @@ select,input{accent-color:#a11;background:#111;color:#ddd;border:1px solid #333;
 @media (pointer:coarse){#bars{bottom:auto;top:44px;width:130px}#msg{top:30%}.screen{justify-content:safe center}}
 #touch button{position:absolute;width:64px;height:64px;border-radius:32px;border:1px solid #fff4;padding:0;text-align:center;font-size:12px;letter-spacing:0;background:#0006}
 </style>
+<canvas id="hand" style="position:fixed;inset:0;pointer-events:none"></canvas>
 <div id="hud">
-  <div id="lockTip" hidden>Click to lock the mouse</div><div id="obj"></div><div id="dot"></div><div id="msg"></div><div id="fps"></div>
+  <div id="lockTip" hidden>Click to lock the mouse</div><div id="obj"></div><div id="sub2" style="position:absolute;left:12%;right:12%;top:15%;text-align:center;font:italic 17px Georgia;color:#fff1d6;text-shadow:0 0 4px #000,0 0 4px #000,0 1px 2px #000"></div><div id="dot"></div><div id="msg"></div><div id="fps"></div>
   <div id="bars"><span id="micT">YOUR VOICE</span><div class="bar" style="height:7px"><i id="mic" style="width:0"></i></div>BATTERY<div class="bar"><i id="bat"></i></div>STAMINA<div class="bar"><i id="sta"></i></div></div>
   <div id="touch"><div id="joy"><i></i></div>
     <button style="right:18px;bottom:24px" data-k="KeyE" aria-label="Use"><span>✋</span></button>
@@ -160,6 +161,7 @@ function limb(len,r0,r1,mat,seg=10,rings=6){const m=Mesh(),P=(i,j)=>{const t=j/r
  for(let i=0;i<seg;i++)for(const[j,y]of[[0,r0*.6],[rings,-len-r1*.6]]){push(i,j);m.d.push(0,y,0,0,j?-1:1,0,.5,.5,mat);push(i+1,j)}
  return m.build()}
 
+let gateOpen=false,gate=0,cut=null,cutT=0,tied=false,called=false,ch=4,talked=false,chT=-1,echoed=false;
 const world=Mesh(),colliders=[],lamps=[];
 const S=CS/2.6;
 for(let j=0;j<N;j++)for(let i=0;i<N;i++){if(grid[j][i])continue;const x=i*CS,z=j*CS;
@@ -208,11 +210,62 @@ for(const i of[1,11,21,31])for(let j=3;j<35;j+=2){if([8,15,22,29].some(z=>Math.a
  else if(k===3){B(0,.14,0,.48,.28,1.5,6);B(0,.32,.1,.36,.12,.9,5);B(0,.33,-.55,.24,.2,.26,6)}
  else{B(0,.45,0,.44,.9,.44,3);B(0,.93,0,.48,.05,.48,4)}
  prop(x,z,.4,k===3?1.4:.4)}
+for(const i of[1,11,21,31])for(let j=4;j<35;j+=4){if([8,15,22,29].includes(j))continue;
+ const x=i*CS+(rnd()<.5?.25:CS-.25),z=cc(j)+.9;world.box(x,.03,z,.14,.06,.14,4);world.box(x,.1,z,.03,.08,.03,15);
+ if(j%8===4)for(let n=0;n<=16;n++)world.box(i*CS+.15+n*(CS-.3)/16,H-.35-Math.sin(n/16*Math.PI)*.35,cc(j),.11,.11,.11,16)}
+
+{const q=world.quad.bind(world),B=world.box.bind(world),X=-40,W=6;
+const wall=(a,u,hi,lo)=>{q(a,u,[0,1.1,0],lo,1,1,0,0);q([a[0],1.1,a[2]],u,[0,H-1.1,0],hi,1,1,0,0)};
+for(let z=-44;z<18;z+=2){const in_=z>=10,road=z<4,up=in_?20:road?[22,25,24,29][(z+44)/4&3]:22,lo=in_?21:27;
+ for(let x=X;x<X+W;x+=2){q([x,0,z+2],[2,0,0],[0,0,-2],in_?23:road?31:22,1,1,0,0);if(in_)q([x,H,z],[2,0,0],[0,0,2],28,1,1,0,0)}
+ if(!in_){wall([X,0,z+2],[0,0,-2],up,lo);wall([X+W,0,z],[0,0,2],up,lo)}
+ if(road){B(-37,.008,z+1,.1,.01,.9,28);if((z+44)%4===0)for(const x of[-39.9,-34.1]){B(x,1,z+1,.08,2,1.3,26);B(x,2.35,z+1,.12,.4,1.5,x<-37?23:25)}}}
+for(let x=X;x<X+W;x+=2){wall([x+2,0,18],[-2,0,0],20,21)}
+B(-39,1.1,4,2,2.2,.3,22);B(-35,1.1,4,2,2.2,.3,22);
+for(const z of[-8,-24]){B(-34.4,2,z,.16,4,.16,27);B(-37,3.7,z,5.2,.02,.02,13)}
+/* auto rickshaw */B(-34.9,.6,-16,1,.6,1.7,24);B(-34.9,1.5,-16,1.05,.12,1.7,29);for(const dz of[-.75,.75])B(-34.9,1.15,-16+dz,.9,.7,.06,29);for(const dz of[-.65,.65])B(-35.35,.25,-16+dz,.16,.5,.5,13);prop(-34.9,-16,1,1.7);
+/* cow */B(-39,.85,-22,.55,.6,1.3,28);B(-39,1.2,-21.2,.32,.34,.42,28);B(-39,1.05,-20.95,.24,.18,.12,30);for(const dx of[-.18,.18]){B(-39+dx,1.45,-21.25,.05,.18,.05,27);for(const dz of[-.5,.5])B(-39+dx,.3,-22+dz,.12,.6,.12,28)}B(-39.1,1.16,-22.2,.4,.02,.4,27);prop(-39,-22,.6,1.5);
+B(-38.9,H/2,10,2.2,H,.3,20);B(-35.1,H/2,10,2.2,H,.3,20);B(-37,2.7,10,1.6,.8,.3,20);for(const x of[-37.85,-36.15])B(x,1.15,10,.12,2.3,.36,25);
+{for(const ox of[-46,-34]){for(let x=ox;x<ox+6;x+=2){for(let z=10;z<18;z+=2){q([x,0,z+2],[2,0,0],[0,0,-2],23,1,1,0,0);q([x,H,z],[2,0,0],[0,0,2],28,1,1,0,0)}wall([x,0,10],[2,0,0],20,21);wall([x+2,0,18],[-2,0,0],20,21)}lamps.push({x:ox+3,y:3,z:14,c:[1,.85,.65],ph:0,day:1})}
+for(let z=10;z<18;z+=2){wall([-46,0,z+2],[0,0,-2],20,21);wall([-28,0,z],[0,0,2],20,21)}
+for(const[x,z0,z1]of[[-40,10,16.3],[-40,17.8,18],[-34,10,13.2],[-34,14.7,18]]){B(x,H/2,(z0+z1)/2,.08,H,z1-z0,20);prop(x,(z0+z1)/2,.08,z1-z0)}
+for(const[x,z]of[[-40,17.05],[-34,13.95]])B(x,2.72,z,.08,.76,1.5,20);
+/* Dadi's room */B(-44.6,.45,14.5,1.1,.08,2.1,27);B(-44.6,.55,14.5,1,.12,1.95,23);B(-44.6,.66,15.3,.6,.12,.35,28);for(const dx of[-.48,.48])for(const dz of[-.98,.98])B(-44.6+dx,.25,14.5+dz,.09,.5,.09,27);prop(-44.6,14.5,1.1,2.1);
+B(-45.5,.3,11.2,.7,.6,1.1,26);B(-45.5,.63,11.2,.72,.06,1.12,27);prop(-45.5,11.2,.7,1.1);B(-43,.012,13,2,.02,2.6,23);B(-43,1.7,17.93,1.2,.9,.05,27);B(-43,1.7,17.89,1,.72,.03,28);for(let i=0;i<9;i++)B(-43.5+i*.12,2.2-Math.sin(i/8*Math.PI)*.18,17.86,.08,.08,.08,16);B(-45.96,1.8,13,.05,1,1.1,25);
+/* kitchen */B(-28.4,.45,14,.8,.9,4,28);B(-28.4,.92,14,.86,.05,4.06,31);prop(-28.4,14,.8,4);for(const dz of[-.35,.35]){B(-28.45,.99,13+dz,.35,.08,.35,31);B(-28.45,1.06,13+dz,.14,.04,.14,15)}
+B(-28.45,1.13,13.35,.3,.22,.3,26);for(let i=0;i<5;i++)B(-28.4,1.09,14.6+i*.28,.2,.26-i*.02,.2,i%2?26:22);B(-28.15,1.8,14.5,.3,.05,2.2,27);for(let i=0;i<7;i++)B(-28.18,1.94,13.6+i*.3,.18,.22,.18,[26,23,20][i%3]);
+B(-31.5,.72,12.2,1.4,.08,1,27);for(const dx of[-.6,.6])for(const dz of[-.4,.4])B(-31.5+dx,.35,12.2+dz,.08,.7,.08,27);prop(-31.5,12.2,1.4,1);for(const dx of[-.3,.3])B(-31.5+dx,.78,12.2,.35,.03,.35,26);
+B(-33.5,.45,17.4,.6,.9,.6,22);B(-33.5,1,17.4,.3,.2,.3,22);prop(-33.5,17.4,.6,.6)}
+/* charpai */B(-39.2,.45,15,1,.08,2,28);for(const dx of[-.5,.5])B(-39.2+dx,.45,15,.07,.12,2.05,27);for(const dx of[-.45,.45])for(const dz of[-.95,.95])B(-39.2+dx,.25,15+dz,.09,.5,.09,27);B(-39.2,.55,15.75,.6,.12,.32,23);prop(-39.2,15,1,2);
+/* steel almirah */B(-39.65,1,12,.6,2,1.1,26);B(-39.33,1,12,.02,1.8,.03,27);prop(-39.65,12,.6,1.1);
+/* tv on table */B(-34.4,.35,12.5,.6,.7,1.1,27);B(-34.4,1.02,12.5,.18,.62,.95,13);B(-34.5,1.02,12.5,.02,.5,.82,25);prop(-34.4,12.5,.6,1.1);
+/* puja shelf */B(-37,1.75,17.95,1,.9,.06,29);B(-37,1.35,17.8,1.1,.07,.34,27);B(-37,1.85,17.9,.4,.5,.04,23);for(const x of[-37.35,-36.65]){B(x,1.42,17.75,.13,.06,.13,22);B(x,1.5,17.75,.03,.08,.03,15)}
+for(let n=0;n<13;n++)B(-37.6+n*.1,2.25-Math.sin(n/12*Math.PI)*.15,17.88,.09,.09,.09,16);
+/* window, curtain, calendar */B(-39.94,1.8,13.4,.05,1,1.1,25);for(const dz of[-.6,0,.6])B(-39.9,1.8,13.4+dz,.04,1.1,.06,27);B(-39.86,1.75,12.75,.06,1.35,.35,23);B(-34.03,1.8,15,.03,.7,.5,28);B(-34.06,2.08,15,.03,.16,.5,23);
+/* mat, water pot, kitchen shelf */B(-37,.012,14,1.8,.02,1.4,24);B(-34.5,.28,17.4,.5,.4,.5,22);B(-34.5,.55,17.4,.26,.16,.26,22);B(-34.15,1.5,16.4,.3,.05,1,27);for(let i=0;i<4;i++)B(-34.18,1.65,16.05+i*.24,.18,.24,.18,26);
+/* tulsi */B(-39.3,.35,8,.55,.7,.55,23);for(const[x,y,z]of[[0,.85,0],[.12,1,.08],[-.1,1.05,-.06],[0,1.18,0]])B(-39.3+x,y,8+z,.22,.18,.22,24);prop(-39.3,8,.6,.6);
+/* chai stall */{const C=(x,y,z,...a)=>B(x,y,z-36,...a);C(-35.2,.5,0,.7,1,2,25);prop(-35.2,-36,.7,2);C(-35.2,1.16,-.5,.28,.3,.28,26);for(let i=0;i<5;i++)C(-35.3,1.06,.1+i*.16,.07,.11,.07,28);C(-35.1,1.17,.9,.25,.34,.25,29);
+for(const z of[-1.1,1.1])C(-35.6,1.3,z,.07,2.6,.07,27);for(let i=0;i<8;i++)C(-35,2.65,-1.12+i*.32,1.8,.08,.32,i%2?28:23);C(-39.4,.42,1,.45,.1,2,27);for(const z of[.2,1.8])C(-39.4,.2,z,.35,.4,.08,27);prop(-39.4,-35,.45,2)}
+/* the big chowk beyond the road: market, temple, banyan, pond, cricket ground */
+for(let x=-54;x<-22;x+=4)for(let z=-104;z<-44;z+=4)q([x,0,z+4],[4,0,0],[0,0,-4],z<-78&&x<-34?24:z>-70?31:22,1,1,0,0);
+for(let x=-54;x<-22;x+=2){wall([x,0,-104],[2,0,0],22,27);if(x<-40||x>=-34)wall([x+2,0,-44],[-2,0,0],22,27)}
+for(let z=-104;z<-44;z+=4){wall([-54,0,z+4],[0,0,-4],[20,29,28,25][(z+104)/4&3],27);wall([-22,0,z],[0,0,4],[28,20,29,23][(z+104)/4&3],27);for(const x of[-53.95,-22.05]){B(x,1,z+2,.08,2,1.2,(z&8)?25:23);B(x,2.4,z+2,.4,.08,2,29)}}
+for(const[z,c]of[[-52,23],[-58,24],[-64,25]]){const x=-49.8;B(x,.45,z,1.1,.9,2,27);prop(x,z,1.1,2);for(let i=0;i<12;i++)B(x-.3+(i%3)*.3,1,z-.7+(i>>2)*.45,.2,.18,.2,[23,24,29,c][i%4]);for(const d of[-1,1])B(x+.5,1.3,z+d,.07,2.6,.07,27);B(x,2.65,z,1.8,.08,2.4,c)}
+/* temple */B(-25,.2,-66,3,.4,5,28);B(-24.5,1.5,-66,1.8,2.2,2.4,28);B(-25.42,1.2,-66,.05,1.6,.9,13);for(let i=0;i<5;i++)B(-24.5,2.8+i*.4,-66,1.8-i*.33,.4,2.2-i*.4,i%2?28:29);B(-24.5,5.2,-66,.05,.9,.05,26);B(-24.5,5.5,-66.3,.02,.3,.55,29);B(-26.2,2.2,-66,.2,.25,.2,26);B(-26.2,2.5,-66,.03,.4,.03,27);prop(-24.9,-66,2.4,3.6);
+/* banyan */B(-38,.25,-70,3,.5,3,28);B(-38,2,-70,.9,3.5,.9,27);for(const[x,y,z,w]of[[0,4,0,4.5],[1.6,3.5,1,2.4],[-1.7,3.6,-.8,2.6],[0,4.9,0,2.8]])B(-38+x,y,-70+z,w,1,w,24);for(const d of[-1.2,1.1])B(-38+d,2,-70+d*.7,.08,3,.08,27);prop(-38,-70,3,3);
+/* pond */B(-28,.03,-96,7,.05,8,25);for(const d of[-3.6,3.6])B(-28+d,.18,-96,.3,.36,8.4,22);for(const d of[-4.1,4.1])B(-28,.18,-96+d,7.5,.36,.3,22);prop(-28,-96,7.5,8.4);
+/* cricket */B(-45,.02,-91,1.4,.03,8,27);for(const z of[-95,-87])for(const d of[-.12,0,.12])B(-45+d,.4,z,.04,.8,.04,28);B(-44.4,.3,-87.3,.1,.6,.05,29);
+for(const[x,z]of[[-46,-52],[-30,-52],[-46,-68],[-30,-68],[-38,-82],[-46,-96],[-34,-96]]){lamps.push({x,y:3,z,c:[1,.85,.65],ph:0,day:1});B(x,1.6,z,.12,3.2,.12,26);prop(x,z,.2,.2)}
+/* tree */B(-39,1.2,-2.8,.35,2.4,.35,27);B(-39,2.8,-2.8,1.9,.9,1.9,24);B(-38.8,3.4,-2.8,1.2,.7,1.2,24);prop(-39,-2.8,.4,.4);
+for(const[x,z]of[[-37,15],[-37,11.5],[-37,6],[-37,-8],[-37,-20],[-37,-31],[-36.5,-36]])lamps.push({x,y:3,z,c:[1,.85,.65],ph:0,day:1})}
+const fanM=(()=>{const m=Mesh();m.box(0,0,0,1.5,.03,.18,27);m.box(0,0,0,.18,.03,1.5,27);m.box(0,.2,0,.05,.4,.05,26);m.box(0,0,0,.22,.1,.22,26);return m.build()})();
+const chappalM=(()=>{const m=Mesh();for(const[dx,dz]of[[-.5,0],[-.25,.55]]){m.box(dx,.025,dz,.13,.04,.3,4);m.box(dx,.065,dz-.07,.14,.025,.03,3)}return m.build()})();
+world.box(-34.06,1.3,7,.08,.34,.26,26);world.box(-34.12,1.33,7,.05,.08,.07,23);
 const sceneMesh=world.build();
 
 const cube=(w,h,d,mat)=>{const m=Mesh();m.box(0,0,0,w,h,d,mat);return m.build()};
 const itemFuse=cube(.09,.24,.09,9),itemBat=cube(.07,.15,.07,10),bulbG=cube(.08,.06,.02,8),bulbR=bulbG,eyeM=cube(.028,.018,.02,11),toothM=cube(.012,.04,.012,5);
-const torso=limb(.72,.2,.12,6,12,8),pelvis=limb(.2,.13,.11,6),headM=limb(.27,.125,.07,6,12,7),uArm=limb(.5,.062,.04,6),fArm=limb(.55,.045,.025,6),finger=limb(.2,.014,.003,6,5,3),thigh=limb(.55,.09,.05,6),shin=limb(.55,.055,.03,6),rib=limb(.16,.018,.012,6,6,3),hair=limb(.62,.007,.001,4,4,5),claw=limb(.14,.008,.001,13,4,2),voidM=cube(.05,.038,.03,13),gore=cube(.011,.1,.008,14),locker=cube(.6,1.9,.42,3),pipe=cube(2.4,.17,.17,3),rope=cube(.025,1,.025,4),maw=cube(.085,.1,.02,13);
+const torso=limb(.72,.2,.12,6,12,8),pelvis=limb(.2,.13,.11,6),headM=limb(.27,.125,.07,6,12,7),uArm=limb(.5,.062,.04,6),fArm=limb(.55,.045,.025,6),finger=limb(.2,.014,.003,6,5,3),thigh=limb(.55,.09,.05,6),shin=limb(.55,.055,.03,6),rib=limb(.16,.018,.012,6,6,3),hair=limb(.62,.007,.001,4,4,5),claw=limb(.14,.008,.001,13,4,2),voidM=cube(.05,.038,.03,13),eW=cube(.036,.022,.012,28),pup=cube(.013,.017,.012,13),brow=cube(.05,.011,.014,13),nose=cube(.026,.05,.035,30),lips=cube(.052,.014,.014,23),ear=cube(.022,.055,.035,30),stache=cube(.085,.02,.016,13),bindi=cube(.014,.014,.01,23),bun=cube(.14,.13,.1,26),longHair=cube(.23,.34,.06,13),rim=cube(.06,.008,.008,26),gLeaf=cube(.98,1.9,.07,26),gBar=cube(.9,.07,.1,13),pLeg=limb(.85,.085,.055,13),pArm=limb(.62,.055,.035,30),headS=limb(.27,.125,.07,30,12,7),dSari=limb(1,.16,.37,28,16,6),sRed=limb(.64,.17,.13,23,10,6),sOr=limb(.64,.17,.13,29,10,6),sWh=limb(.64,.17,.13,28,10,6),hairCap=cube(.2,.09,.21,13),skirt=limb(1,.16,.37,5,16,6),hem=limb(.07,.362,.375,14,16,1),pallu=limb(1.25,.05,.21,5,8,6),gore=cube(.011,.1,.008,14),locker=cube(.6,1.9,.42,3),pipe=cube(2.4,.17,.17,3),rope=cube(.025,1,.025,4),maw=cube(.085,.1,.02,13);
 
 /* ---------- shaders ---------- */
 function prog(vs,fs){const p=gl.createProgram();for(const[t,s]of[[gl.VERTEX_SHADER,vs],[gl.FRAGMENT_SHADER,fs]]){const sh=gl.createShader(t);gl.shaderSource(sh,'#version 300 es\nprecision highp float;precision highp sampler2DArray;precision highp sampler2DShadow;\n'+s);gl.compileShader(sh);if(!gl.getShaderParameter(sh,gl.COMPILE_STATUS))throw Error(gl.getShaderInfoLog(sh));gl.attachShader(p,sh)}gl.linkProgram(p);if(!gl.getProgramParameter(p,gl.LINK_STATUS))throw Error(gl.getProgramInfoLog(p));const u={};return{p,u:n=>n in u?u[n]:(u[n]=gl.getUniformLocation(p,n))}}
@@ -220,19 +273,29 @@ const main=prog(`layout(location=0)in vec3 P;layout(location=1)in vec3 Nn;layout
 uniform mat4 uVP,uM,uLVP;out vec3 vP,vN;out vec2 vT;out vec4 vL;flat out int vM;
 void main(){vec4 w=uM*vec4(P,1);vP=w.xyz;vN=mat3(uM)*Nn;vT=T;vM=int(Mt+.5);vL=uLVP*w;gl_Position=uVP*w;}`,
 `in vec3 vP,vN;in vec2 vT;in vec4 vL;flat in int vM;out vec4 o;
-uniform sampler2DArray uA,uNm;uniform sampler2DShadow uSh;uniform vec3 uCam,uFP,uFD;uniform float uFlash,uBright,uTexel;uniform int uNL,uPCF,uBump;
+uniform sampler2DArray uA,uNm;uniform sampler2DShadow uSh;uniform vec3 uCam,uFP,uFD;uniform float uFlash,uBright,uTexel;uniform int uNL,uPCF,uBump;uniform float uDay;
 uniform vec4 uLP[12];uniform vec3 uLC[12];
 void main(){
  vec3 V=normalize(uCam-vP),N=normalize(vN);if(!gl_FrontFacing)N=-N;
+ if(vM==15){o=vec4(1.,.5,.08,1);return;}
+ if(vM==16){o=vec4(.2,.07,0.,1);return;}
  if(vM==14){o=vec4(.13,.002,.002,1);return;}
  if(vM==13){o=vec4(.004,0,0,1);return;}
- if(vM>=8){vec3 e=vM==8?uLC[0]*0.+vec3(.5,.55,.45):vM==9?vec3(1.,.55,.08):vM==10?vec3(.15,.8,.35):vM==11?vec3(1.6,1.3,.9):vec3(1.,.05,.02);
+ if(vM>=8&&vM<20){vec3 e=vM==8?uLC[0]*0.+vec3(.5,.55,.45):vM==9?vec3(1.,.55,.08):vM==10?vec3(.15,.8,.35):vM==11?vec3(1.6,1.3,.9):vec3(1.,.05,.02);
   if(vM==9||vM==10)e*=.45+.4*abs(dot(N,V));o=vec4(e,1);return;}
  float L=float(vM);vec4 a=texture(uA,vec3(vT,L));if(vM==7&&a.a<.5)discard;
  vec4 nm=texture(uNm,vec3(vT,L));vec3 n=N;
  if(uBump==1){vec3 dp1=dFdx(vP),dp2=dFdy(vP);vec2 d1=dFdx(vT),d2=dFdy(vT);vec3 p2=cross(dp2,N),p1=cross(N,dp1);vec3 T=p2*d1.x+p1*d2.x,B=p2*d1.y+p1*d2.y;float s=inversesqrt(max(max(dot(T,T),dot(B,B)),1e-12));vec3 m=nm.xyz*2.-1.;n=normalize(mat3(T*s,B*s,N)*m);}
  vec3 alb=a.rgb*a.rgb;float sp=nm.a,pw=8.+sp*90.;
- if(uPCF==2&&vM==1){float wet=smoothstep(.15,.6,sin(vP.x*1.7+sin(vP.z*.9))*sin(vP.z*1.3+vP.x*.4));sp=mix(sp,1.,wet);pw=mix(pw,180.,wet);alb*=1.-wet*.45;n=normalize(mix(n,N,wet*.85));}
+ if(vM>=20){vec3 pal[12]=vec3[](vec3(.9,.75,.42),vec3(.08,.38,.36),vec3(.45,.2,.1),vec3(.42,.04,.03),vec3(.05,.24,.07),vec3(.04,.12,.38),vec3(.38,.42,.45),vec3(.16,.08,.035),vec3(.8,.78,.72),vec3(.9,.32,.02),vec3(.5,.24,.13),vec3(.06,.06,.065));alb=pal[vM-20]*(.94+.06*fract(sin(dot(floor(vP*18.),vec3(12.9,78.2,37.7)))*43758.5));sp=.08;pw=16.;n=N;
+  vec2 w2=abs(N.y)>.5?vP.xz:vec2(vP.x+vP.z,vP.y);float h=fract(sin(dot(floor(w2*28.),vec2(12.9,78.2)))*43758.5);
+  if(vM==22){vec2 b=w2*vec2(3.,8.);b.x+=mod(floor(b.y),2.)*.5;if(fract(b.x)<.06||fract(b.y)<.13)alb=vec3(.4,.35,.28);else alb*=.75+.4*h;}
+  if(vM==23){vec2 t=fract(w2*1.7);alb*=t.x<.03||t.y<.03?.4:.85+.25*h;}
+  if(vM==20||vM==21)alb*=.78+.14*h+.12*sin(w2.x*3.1+sin(w2.y*4.3))*sin(w2.y*2.7+w2.x);
+  if(vM==27)alb*=.75+.25*sin(w2.x*70.+sin(w2.y*9.)*3.);
+  if(vM==24||vM==28)alb*=.85+.15*step(.5,fract(w2.x*14.))*step(.5,fract(w2.y*14.))+.08*h;
+  if(vM==31)alb*=.5+h;}
+ if(uPCF==2&&vM==1&&uDay==0.){float wet=smoothstep(.15,.6,sin(vP.x*1.7+sin(vP.z*.9))*sin(vP.z*1.3+vP.x*.4));sp=mix(sp,1.,wet);pw=mix(pw,180.,wet);alb*=1.-wet*.45;n=normalize(mix(n,N,wet*.85));}
  /* cheap contact darkening near floor and ceiling */
  float ao=1.;if(vM==0)ao=.35+.65*smoothstep(0.,.7,vP.y)*smoothstep(0.,.6,${H.toFixed(2)}-vP.y);
  vec3 c=alb*vec3(.013,.017,.026)*uBright*ao;
@@ -243,13 +306,14 @@ void main(){
    float hot=1.+.5*smoothstep(.955,.99,cd)-.12*smoothstep(.99,1.,cd);
    float att=uFlash*cone*hot*sh/(1.+r*.09+r*r*.045),nl=max(dot(n,l),0.);
    c+=vec3(1.,.93,.8)*att*uBright*(alb*nl*5.+sp*pow(max(dot(n,normalize(l+V)),0.),pw)*.9*step(0.,nl));}}
- float dist=length(uCam-vP);c=mix(vec3(.004,.008,.009),c,exp(-dist*dist*.0042));
+ c+=alb*uDay;
+ float dist=length(uCam-vP);c=mix(vec3(.004,.008,.009),c,exp(-dist*dist*(uDay>0.?.00015:.0042)));
  if(uPCF==2&&uFlash>0.){vec3 rd=(vP-uCam)/dist;float stp=min(dist,11.)/28.,j=fract(sin(dot(gl_FragCoord.xy,vec2(12.9898,78.233)))*43758.5453),acc=0.;for(int i=0;i<28;i++){vec3 d=uCam+rd*stp*(float(i)+j)-uFP;float r=length(d);acc+=smoothstep(.86,.96,dot(d/r,uFD))/(1.+r*r*.18);}c+=vec3(1.,.92,.78)*acc*stp*.011*uFlash*uBright;}
  c=(c*(2.51*c+.03))/(c*(2.43*c+.59)+.14);
  o=vec4(pow(clamp(c,0.,1.),vec3(1./2.2)),1);}`);
 const depth=prog(`layout(location=0)in vec3 P;uniform mat4 uVP,uM;void main(){gl_Position=uVP*uM*vec4(P,1);}`,`void main(){}`);
 const post=prog(`out vec2 v;void main(){v=vec2((gl_VertexID<<1)&2,gl_VertexID&2);gl_Position=vec4(v*2.-1.,0,1);}`,
-`in vec2 v;out vec4 o;uniform sampler2D uT;uniform float uTime,uFear,uDead;
+`in vec2 v;out vec4 o;uniform sampler2D uT;uniform float uTime,uFear,uDead,uCalm;
 void main(){vec2 d=v-.5;float r=dot(d,d);vec2 uv=v+d*r*uFear*.06*sin(uTime*7.);float ab=.002+uFear*.012+uDead*.03;
  vec3 c=vec3(texture(uT,uv+d*ab).r,texture(uT,uv).g,texture(uT,uv-d*ab).b);
  float g=fract(sin(dot(gl_FragCoord.xy+fract(uTime)*117.,vec2(12.9898,78.233)))*43758.5453);
@@ -257,7 +321,7 @@ void main(){vec2 d=v-.5;float r=dot(d,d);vec2 uv=v+d*r*uFear*.06*sin(uTime*7.);f
  vec3 bl=vec3(0);for(int i=0;i<12;i++){float a=float(i)*2.4,rr=.004+float(i)*.0018;bl+=max(texture(uT,uv+vec2(cos(a),sin(a))*rr).rgb-.55,0.);}c+=bl*.16;
  float t=floor(uTime*14.),h1=fract(sin(t*91.7)*4373.);if(uFear>.45&&h1>.7){float band=step(abs(v.y-fract(h1*13.)),.025);c=mix(c,texture(uT,uv+vec2(.03*uFear,0)).rgb*1.3,band);}
  c+=vec3(.12,-.02,-.02)*smoothstep(.08,.5,r)*uFear*(.6+.4*sin(uTime*6.));c=smoothstep(-.02,1.03,c);
- float l=dot(c,vec3(.3,.6,.1));c=mix(c,vec3(l),.18+uFear*.25);c=mix(c,vec3(l*1.5,0,0),uDead);o=vec4(c,1);}`);
+ float l=dot(c,vec3(.3,.6,.1));c=mix(c,vec3(l),.18+uFear*.25);c=mix(c,vec3(l*1.5,0,0),uDead);if(uCalm>.5)c=texture(uT,v).rgb;o=vec4(c,1);}`);
 
 let q=1,autoScale=1,rt={},sm={};
 const Q=[{scale:.5,sh:512,nl:3,pcf:0,bump:0},{scale:.72,sh:1024,nl:4,pcf:1,bump:1},{scale:1,sh:2048,nl:6,pcf:1,bump:1},{scale:1.35,sh:4096,nl:12,pcf:2,bump:1}];
@@ -268,17 +332,18 @@ function resize(){const dpr=Math.min(devicePixelRatio||1,q===3?2:1.25);cv.width=
 addEventListener('resize',resize);setupShadow();resize();
 
 /* ---------- audio (all synthesised) ---------- */
-let verb,ac,master,noiseBuf,mPan,mGain,heartT=0,dripT=3;
+let bed,bedV,verb,ac,master,noiseBuf,mPan,mGain,heartT=0,dripT=3;
 function initAudio(){if(ac){ac.resume();return}try{ac=new(window.AudioContext||window.webkitAudioContext)()}catch(e){return}
  master=ac.createGain();master.gain.value=+$('oV').value;const comp=ac.createDynamicsCompressor();master.connect(comp);comp.connect(ac.destination);
  noiseBuf=ac.createBuffer(1,ac.sampleRate*2,ac.sampleRate);const d=noiseBuf.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1;
  const cv_=ac.createConvolver(),ir=ac.createBuffer(2,ac.sampleRate*2.8,ac.sampleRate);for(let c=0;c<2;c++){const b=ir.getChannelData(c);for(let i=0;i<b.length;i++)b[i]=(Math.random()*2-1)*Math.pow(1-i/b.length,3)}cv_.buffer=ir;verb=ac.createGain();verb.gain.value=.35;verb.connect(cv_);cv_.connect(master);
+ bed=ac.createGain();bed.connect(master);bedV=ac.createGain();bedV.connect(verb);
  /* building drone */
- for(const[f,v]of[[41,.09],[43.5,.07],[97,.015]]){const o=ac.createOscillator(),g=ac.createGain();o.type=f>60?'sine':'sawtooth';o.frequency.value=f;const lp=ac.createBiquadFilter();lp.frequency.value=160;g.gain.value=v;o.connect(lp);lp.connect(g);g.connect(master);o.start()}
- const w=ac.createBufferSource(),bp=ac.createBiquadFilter(),wg=ac.createGain(),lfo=ac.createOscillator(),lg=ac.createGain();w.buffer=noiseBuf;w.loop=true;bp.type='bandpass';bp.frequency.value=320;bp.Q.value=3;wg.gain.value=.05;lfo.frequency.value=.09;lg.gain.value=180;lfo.connect(lg);lg.connect(bp.frequency);w.connect(bp);bp.connect(wg);wg.connect(master);w.start();lfo.start();
+ for(const[f,v]of[[41,.09],[43.5,.07],[97,.015]]){const o=ac.createOscillator(),g=ac.createGain();o.type=f>60?'sine':'sawtooth';o.frequency.value=f;const lp=ac.createBiquadFilter();lp.frequency.value=160;g.gain.value=v;o.connect(lp);lp.connect(g);g.connect(bed);o.start()}
+ const w=ac.createBufferSource(),bp=ac.createBiquadFilter(),wg=ac.createGain(),lfo=ac.createOscillator(),lg=ac.createGain();w.buffer=noiseBuf;w.loop=true;bp.type='bandpass';bp.frequency.value=320;bp.Q.value=3;wg.gain.value=.05;lfo.frequency.value=.09;lg.gain.value=180;lfo.connect(lg);lg.connect(bp.frequency);w.connect(bp);bp.connect(wg);wg.connect(bed);w.start();lfo.start();
  /* dissonant choir that slowly swells, and a howling wind */
- for(const[f,r]of[[146.8,.031],[155.6,.047],[220,.023],[311,.061]]){const o=ac.createOscillator(),g=ac.createGain(),l=ac.createOscillator(),d=ac.createGain();o.frequency.value=f;g.gain.value=.007;l.frequency.value=r;d.gain.value=.007;l.connect(d);d.connect(g.gain);o.connect(g);g.connect(master);g.connect(verb);o.start();l.start()}
- {const n=ac.createBufferSource(),f=ac.createBiquadFilter(),g=ac.createGain(),l=ac.createOscillator(),d=ac.createGain();n.buffer=noiseBuf;n.loop=true;f.type='bandpass';f.Q.value=14;f.frequency.value=600;g.gain.value=.09;l.frequency.value=.07;d.gain.value=260;l.connect(d);d.connect(f.frequency);n.connect(f);f.connect(g);g.connect(verb);n.start();l.start()}
+ for(const[f,r]of[[146.8,.031],[155.6,.047],[220,.023],[311,.061]]){const o=ac.createOscillator(),g=ac.createGain(),l=ac.createOscillator(),d=ac.createGain();o.frequency.value=f;g.gain.value=.007;l.frequency.value=r;d.gain.value=.007;l.connect(d);d.connect(g.gain);o.connect(g);g.connect(bed);g.connect(bedV);o.start();l.start()}
+ {const n=ac.createBufferSource(),f=ac.createBiquadFilter(),g=ac.createGain(),l=ac.createOscillator(),d=ac.createGain();n.buffer=noiseBuf;n.loop=true;f.type='bandpass';f.Q.value=14;f.frequency.value=600;g.gain.value=.09;l.frequency.value=.07;d.gain.value=260;l.connect(d);d.connect(f.frequency);n.connect(f);f.connect(g);g.connect(bedV);n.start();l.start()}
  /* creature voice, positioned in space */
  mPan=ac.createStereoPanner?ac.createStereoPanner():ac.createGain();mGain=ac.createGain();mGain.gain.value=0;mGain.connect(mPan);mPan.connect(master);
  const br=ac.createBufferSource(),bf=ac.createBiquadFilter(),bg=ac.createGain(),bl=ac.createOscillator(),bd=ac.createGain();br.buffer=noiseBuf;br.loop=true;br.playbackRate.value=.5;bf.type='bandpass';bf.frequency.value=480;bf.Q.value=5;bg.gain.value=.5;bl.frequency.value=.55;bd.gain.value=.5;bl.connect(bd);bd.connect(bg.gain);br.connect(bf);bf.connect(bg);bg.connect(mGain);br.start();bl.start();
@@ -307,7 +372,9 @@ const extras=[
  p=>{deafen(2.4);shriek(1100,520,2.2,.07,p)},/* a far away child screaming */
  p=>{for(let i=0;i<5;i++)later(i*380+Math.random()*90,()=>{deafen(.5);tone(240,225,.6,.16,'square');noise(900,.15,.25)})},/* pipe banging */
  p=>{for(let i=0;i<6;i++)later(i*130+Math.random()*80,()=>noise(1500,.035,.5,'highpass',p))},/* bones cracking */
- p=>{deafen(1.5);for(let i=0;i<12;i++)later(i*110,()=>tone(140+Math.random()*60,120,.13,.07,'sawtooth'))}/* a wet gurgle */
+ p=>{deafen(1.5);for(let i=0;i<12;i++)later(i*110,()=>tone(140+Math.random()*60,120,.13,.07,'sawtooth'))}/* a wet gurgle */,
+ p=>{for(let i=0;i<5;i++)later(i*520,()=>{deafen(.4);for(let k=0;k<5;k++)later(k*28,()=>tone(3100+Math.random()*1400,3000,.12,.025,'triangle'))})},/* anklets */
+ p=>{deafen(3);for(let i=0;i<2;i++)later(i*1600,()=>{for(const[f,v]of[[523,.12],[1250,.05],[1790,.03]])tone(f,f*.995,2.4,v)})}/* temple bell */
 ];
 function ambient(){const r=Math.random(),p=Math.random()*1.6-.8;
  if(Math.random()<.55){extras[Math.random()*extras.length|0](p);return}
@@ -323,34 +390,36 @@ let mic=null,floor=-55,voice=0,hold=0,samples=null,calRun=0;
 const micBuf=new Float32Array(1024);
 let micP=null,muteT=0;const deafen=t=>muteT=Math.max(muteT,performance.now()+t*1000);
 function openMic(){if(mic&&mic.st.getAudioTracks()[0].readyState==='live')return Promise.resolve(true);return micP||(micP=grabMic().finally(()=>micP=null))}
-async function grabMic(){mic=null;try{if(ac.state!=='running')await ac.resume();const st=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:false,autoGainControl:false}});const a=ac.createAnalyser();a.fftSize=1024;const src=ac.createMediaStreamSource(st),z=ac.createGain();z.gain.value=0;src.connect(a);a.connect(z);z.connect(ac.destination);mic={a,st,src};st.getAudioTracks()[0].onended=()=>{mic=null;say('Microphone disconnected.',5)};return true}catch(e){return false}}
+async function grabMic(){mic=null;try{if(ac.state!=='running')await ac.resume();const st=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:false,autoGainControl:false}});const a=ac.createAnalyser();a.fftSize=1024;const src=ac.createMediaStreamSource(st),z=ac.createGain();z.gain.value=0;src.connect(a);a.connect(z);z.connect(ac.destination);mic={a,st,src};st.getAudioTracks()[0].onended=()=>{mic=null;say('Mic disconnect ho gaya.',5)};return true}catch(e){return false}}
 function micDb(){mic.a.getFloatTimeDomainData(micBuf);let e=0;for(const v of micBuf)e+=v*v;return 10*Math.log10(e/micBuf.length+1e-10)}
 /* returns 0 silent, 1 whisper, 2 talk, 3 shout */
-function listen(dt){if(!mic||performance.now()<muteT){voice=hold=0;$('mic').style.width='0';$('micT').textContent=mic?'YOUR VOICE':'NO MICROPHONE';return 0}const over=(micDb()-floor)*+$('oM').value;voice+=(Math.max(0,over)-voice)*Math.min(1,dt*(over>voice?30:6));
+function listen(dt){if(!mic||performance.now()<muteT){voice=hold=0;$('mic').style.width='0';$('micT').textContent=mic?'TUMHARI AWAAZ':'MIC NAHI HAI';return 0}const over=(micDb()-floor)*+$('oM').value;voice+=(Math.max(0,over)-voice)*Math.min(1,dt*(over>voice?30:6));
  hold=voice>9?hold+dt:0;const lv=hold<.09?0:voice>32?3:voice>20?2:1;
- const el=$('mic');el.style.width=clamp(voice/42*100,0,100)+'%';el.style.background=['#777','#cfc8bd','#e0a030','#e02020'][lv];$('micT').textContent=['YOUR VOICE','WHISPER','TALKING','SHOUTING'][lv];return lv}
-async function calibrate(){const run=++calRun;state='cal';initAudio();show('cal');$('bEnter').hidden=$('bRetry').hidden=true;$('calT').textContent='Allow the microphone when asked.';
+ const el=$('mic');el.style.width=clamp(voice/42*100,0,100)+'%';el.style.background=['#777','#cfc8bd','#e0a030','#e02020'][lv];$('micT').textContent=['TUMHARI AWAAZ','PHUSPHUSAHAT','BAAT','CHEEKH'][lv];return lv}
+async function calibrate(){const run=++calRun;state='cal';initAudio();show('cal');$('bEnter').hidden=$('bRetry').hidden=true;$('calT').textContent='Jab pooche, mic allow karo.';
  const ok=await openMic();if(run!==calRun)return;
- if(!ok){$('calT').textContent='No microphone access. Allow it in the browser and try again, or play without it (only in-game noise will draw the creature).';$('bRetry').hidden=$('bEnter').hidden=false;return}
- $('calT').textContent='Listening to your room. Stay silent for three seconds.';const got=[];deafen(0);const id=setInterval(()=>{if(mic&&run===calRun)got.push(micDb())},60);
- setTimeout(()=>{clearInterval(id);if(run!==calRun)return;const ok2=got.filter(v=>v>-95).sort((a,b)=>a-b);floor=clamp(ok2[ok2.length*.7|0]??-55,-75,-25);if(!ok2.length){floor=-70;const name=mic.st.getAudioTracks()[0].label||'unknown device';$('calT').textContent='Now say something out loud. Testing: '+name;let peak=-100,n=0;
-  const t=setInterval(()=>{if(run!==calRun||!mic){clearInterval(t);return}peak=Math.max(peak,micDb());if(peak>-60){clearInterval(t);$('calT').textContent='I can hear you. Your microphone works.';$('bEnter').hidden=false}else if(++n>100){clearInterval(t);$('calT').textContent='No sound from: '+name+'. In Windows, open Settings, System, Sound and pick the right input. Also check Privacy, Microphone. Then try again.';$('bRetry').hidden=$('bEnter').hidden=false}},60);return}
- $('calT').textContent='Done. From now on, every sound you make matters.';$('bEnter').hidden=false},3200)}
+ if(!ok){$('calT').textContent='Mic ki permission nahi mili. Browser mein allow karke dobara try karo, ya bina mic ke khelo (tab sirf game ki awaazein use bulayengi).';$('bRetry').hidden=$('bEnter').hidden=false;return}
+ $('calT').textContent='Tumhare kamre ko sun rahe hain. Teen second chup raho.';const got=[];deafen(0);const id=setInterval(()=>{if(mic&&run===calRun)got.push(micDb())},60);
+ setTimeout(()=>{clearInterval(id);if(run!==calRun)return;const ok2=got.filter(v=>v>-95).sort((a,b)=>a-b);floor=clamp(ok2[ok2.length*.7|0]??-55,-75,-25);if(!ok2.length){floor=-70;const name=mic.st.getAudioTracks()[0].label||'unknown device';$('calT').textContent='Ab zor se kuch bolo. Testing: '+name;let peak=-100,n=0;
+  const t=setInterval(()=>{if(run!==calRun||!mic){clearInterval(t);return}peak=Math.max(peak,micDb());if(peak>-60){clearInterval(t);$('calT').textContent='Tumhari awaaz aa rahi hai. Mic chal raha hai.';$('bEnter').hidden=false}else if(++n>100){clearInterval(t);$('calT').textContent='Awaaz nahi aa rahi: '+name+'. Windows mein Settings, System, Sound mein sahi mic chuno. Privacy, Microphone bhi check karo. Phir try karo.';$('bRetry').hidden=$('bEnter').hidden=false}},60);return}
+ $('calT').textContent='Ho gaya. Ab se tumhari har awaaz maayne rakhti hai.';$('bEnter').hidden=false},3200)}
 
 /* ---------- game state ---------- */
 const P={},M={};let state='menu',items=[],fuses=0,power=false,time=0,msgT=0,dead=0,fear=0,seen=false;
 const keys={};
+const D={god:false,freeze:false,deaf:false,noclip:false,battery:false,stamina:false,bright:false,noscare:false,info:false,speed:1};
 const say=(t,s=3)=>{$('msg').textContent=t;msgT=s};
-function objective(){$('obj').textContent=power?'Power restored. Reach the exit door.':fuses<3?`Find the fuses  ${fuses} / 3`:'Take the fuses to the panel beside the exit'}
-function reset(){seed=(Date.now()%100000)+11;
+function objective(){$('obj').textContent=power?'Bijli aa gayi. Exit darwaze tak pahuncho.':fuses<3?`Fuse dhoondho  ${fuses} / 3`:'Fuse exit ke paas wale panel mein lagao'}
+const day=()=>ch<3||ch===5||ch===6,calm=()=>ch!==4;let fin=0,ambV=4,capT=0;
+function reset(){fin=0;seed=(Date.now()%100000)+11;
  Object.assign(P,{x:cc(21),z:cc(36),yaw:0,pitch:0,h:1.65,bat:100,sta:100,light:true,step:0,noise:0,tired:false});
  Object.assign(M,{x:cc(1),z:cc(1),yaw:0,mode:'roam',path:[],t:0,walk:0,grace:25,lost:0,stepN:0});
  const order=rooms.map((r,i)=>[rnd(),i]).sort().map(a=>rooms[a[1]]);
  items=order.slice(0,16).map((r,i)=>{const t=i<3?'fuse':'bat';return{t,x:cc(r.a+1),z:(r.z0+r.z1+1)/2*CS,y:.18}});
- for(const tr of traps)tr.t=-1;shake=0;fuses=0;power=false;dark=0;ghost=null;ambT=6;scareT=30;voice=hold=0;dead=0;fear=0;seen=false;objective();M.tx=M.tz=undefined;M.wait=0;say('Quiet. It is blind, but it hears everything.',6)}
+ sQ=[];sT=0;told={};$('sub2').textContent='';ch=4;cut=null;drawHand();full='';typed=0;if(bed)bed.gain.value=bedV.gain.value=1;$('bars').style.display='';for(const tr of traps)tr.t=-1;shake=0;fuses=0;power=false;dark=0;ghost=null;ambT=6;scareT=30;voice=hold=0;dead=0;fear=0;seen=false;objective();M.tx=M.tz=undefined;M.wait=0;say('Chup. Woh andhi hai, par sab sunti hai.',6)}
 
 /* ---------- collision and pathfinding ---------- */
-function blocked(x,z,r){for(const[dx,dz]of[[r,r],[-r,r],[r,-r],[-r,-r]])if(solid(x+dx,z+dz))return true;for(const c of colliders)if(x>c[0]-r&&x<c[2]+r&&z>c[1]-r&&z<c[3]+r)return true;return false}
+function blocked(x,z,r){if(x<-20){if(!((x>=-46+r&&x<=-28-r&&z>=10+r&&z<=18-r)||(x>=-40+r&&x<=-34-r&&z>=-46&&z<=18-r)||(x>=-54+r&&x<=-22-r&&z>=-104+r&&z<=-44-r))||(Math.abs(z-4)<.15+r&&(!gateOpen||Math.abs(x+37)>1-r))||(Math.abs(z-10)<.15+r&&Math.abs(x+37)>.8-r))return true}else for(const[dx,dz]of[[r,r],[-r,r],[r,-r],[-r,-r]])if(solid(x+dx,z+dz))return true;for(const c of colliders)if(x>c[0]-r&&x<c[2]+r&&z>c[1]-r&&z<c[3]+r)return true;return false}
 function los(ax,az,bx,bz){const d=Math.hypot(bx-ax,bz-az),n=Math.ceil(d/.4);for(let i=1;i<n;i++)if(solid(ax+(bx-ax)*i/n,az+(bz-az)*i/n))return false;return true}
 function findPath(ax,az,bx,bz){const s=[ax/CS|0,az/CS|0],g=[bx/CS|0,bz/CS|0],prev=new Map([[s[1]*N+s[0],-1]]),Qu=[s];
  for(let h=0;h<Qu.length;h++){const[x,z]=Qu[h];if(x===g[0]&&z===g[1])break;for(const[dx,dz]of[[1,0],[-1,0],[0,1],[0,-1]]){const nx=x+dx,nz=z+dz,k=nz*N+nx;if(grid[nz]&&grid[nz][nx]===0&&!prev.has(k)){prev.set(k,z*N+x);Qu.push([nx,nz])}}}
@@ -384,7 +453,7 @@ function fall(tr){tr.t=0;deafen(2.2);
  if(tr.k===0){shriek(190,90,.9,.3);tone(70,40,.5,.6)}else for(let i=0;i<5;i++)later(i*45,()=>tone(300-i*30,110,.2,.12,'sawtooth'));
  later(tr.k===0?280:520,()=>{boom();noise(2600,.7,.9,'highpass');for(let i=0;i<6;i++)later(i*90,()=>tone(700+Math.random()*900,300,.25,.1,'square'));shake=1;fear=1;heartT=0;
   later(250,()=>noise(1100,.45,.5,'bandpass'));/* your own gasp */
-  if(M.mode!=='chase'&&M.grace<=0){M.mode='hunt';M.tx=P.x;M.tz=P.z;M.path=findPath(M.x,M.z,P.x,P.z);say('The crash... it heard that.')}})}
+  if(M.mode!=='chase'&&M.grace<=0){M.mode='hunt';M.tx=P.x;M.tz=P.z;M.path=findPath(M.x,M.z,P.x,P.z);say('Itni zor ki awaaz... usne sun liya.')}})}
 function drawTraps(draw){for(const tr of traps){const t=Math.max(0,tr.t),on=tr.t>=0;
  if(tr.k===0){const d=on?Math.min(1.25,t*t*14):0,top=chain(trans(tr.x,H,tr.z),rotZ(on?Math.sin(t*4)*.45*Math.exp(-t*.35):0)),body=chain(top,trans(0,.75-d,0));
   if(!on)continue;const L=ident();L[5]=d;draw(rope,chain(top,trans(0,-d/2,0),L));draw(torso,body);draw(headM,chain(body,trans(.06,.2,0),rotZ(-.6)));
@@ -392,15 +461,291 @@ function drawTraps(draw){for(const tr of traps){const t=Math.max(0,tr.t),on=tr.t
  else if(tr.k===1)draw(locker,chain(trans(tr.i*CS+.62,0,tr.z),rotZ(-(on?Math.min(1.52,t*t*6):0)),trans(-.3,.95,0)));
  else draw(pipe,chain(trans(tr.x,on?Math.max(.12,H-.14-t*t*11):H-.14,tr.z),rotZ(on?Math.min(.12,t):0),rotY(on?Math.min(.5,t):0)))}}
 
+/* ---------- story told while you play ---------- */
+let sQ=[],sT=0,told={};
+const beats=[
+ ['wake',()=>true,['Priya (ek file par likha): Bolna mat. Meri tarah likho.','Teen fuse dhoondho. Phir main gate.']],
+ ['chappal',()=>P.z<cc(30.8),['Yeh toh Rohan ki chappal hai...','Ghaseetne ke nishaan hain. Woh khud chal kar nahi gaya.']],
+ ['d1',()=>fuses>=1,['Diary: “Mareez raat bhar rote rahe. Shor karne walon ko maine aakhri ward mein bhej diya.”','Diary: “Subah saare bed shaant the. Accha hua.” — Sister Kamla']],
+ ['voice',()=>fuses>=2,['Priya ki awaaz: “Meri help karo... mere pair mein chot lagi hai...”','Priya (deewar par likha): WOH MAIN NAHI HOON.'],()=>{deafen(3.5);try{const u=new SpeechSynthesisUtterance(hiVoice()?'मेरी मदद करो। मेरे पैर में चोट लगी है। इधर आओ।':'Meri help karo. Mere pair mein chot lagi hai. Idhar aao.');u.lang=hiVoice()?'hi-IN':'en-IN';u.rate=.65;u.pitch=1.4;u.volume=+$('oV').value;speechSynthesis.speak(u)}catch(e){}}],
+ ['d3',()=>fuses>=3,['Diary, aakhri page: “Jo chup rehte hain, woh ghar ja sakte hain.”','Dadi ka dhaaga kalai par kas raha hai. Gate tak pahuncho.']],
+ ['seen',()=>M.mode==='chase',['Dadi sahi thi. Sister Kamla sach mein hai.']],
+ ['gate',()=>power,['Imran (gate par chalk se): Main ruk nahi paya. BHAAGO. Peeche mat dekhna.']]];
+function story(dt){for(const[id,when,lines,act]of beats)if(!told[id]&&when()){told[id]=1;sQ.push(...lines);if(act)act()}
+ tick(dt);if(full&&typed>=full.length)sT-=dt;if(!full||sT<=0){const l=sQ.shift()||'';if(l||full){line(l);sT=3.5}}}
+
+/* ---------- spoken voices (the device's own Indian voices where it has them) ---------- */
+const synth=window.speechSynthesis;let voices=[];
+const loadVoices=()=>voices=synth?synth.getVoices():[];loadVoices();synth?.addEventListener?.('voiceschanged',loadVoices);
+const hasVoice=()=>voices.length>0;
+const CAST={Dadi:[.75,.8,0],Mummy:[1.25,1.05,0],Munni:[1.4,1.15,0],Priya:[1.35,1,0],Rohan:[1.1,1.15,1],Imran:[.85,.9,1],Bablu:[.7,1,1],Pandit:[.6,.8,1],Chotu:[1.25,1.02,0],You:[1,1,1],Diary:[.9,.8,0],From:[.8,.9,1]};
+/* subtitles stay in Hinglish; the voice reads the same line in Hindi */
+const HI={
+"Mummy: zor se chinta karti hai, sabko khilati hai, kuch nahi bhoolti.": "ज़ोर से चिंता करती है, सबको खिलाती है, कुछ नहीं भूलती।",
+"Mummy: “Lo, hero jaag gaya! Shaam ho gayi. Kauwon ne bhi tumse zyada kaam kar liya.”": "लो, हीरो जाग गया! शाम हो गई। कौवों ने भी तुमसे ज़्यादा काम कर लिया।",
+"You: “Main padh raha tha, Mummy.”": "मैं पढ़ रहा था, मम्मी।",
+"Mummy: “Aankhen band karke? Jao, paani ki motor band karo. Tanki Mangalwar se beh rahi hai.”": "आँखें बंद करके? जाओ, पानी की मोटर बंद करो। टंकी मंगलवार से बह रही है।",
+"Mummy: “Baad mein Munni se sabzi lana, aur Dadi ka prasad mandir le jana.”": "बाद में मुन्नी से सब्ज़ी लाना, और दादी का प्रसाद मंदिर ले जाना।",
+"You: “Lo. Poori Ganga bacha li.”": "लो। पूरी गंगा बचा ली।",
+"You soch rahe ho: Wahi motor, wahi daant. Kalipur mein kabhi kuch nahi hota.": "वही मोटर, वही डाँट। कालीपुर में कभी कुछ नहीं होता।",
+"Mummy: “Yeh paratha khao. Nahi, baith ke. Khade hoke khaoge toh ghutno mein jayega.”": "यह पराठा खाओ। नहीं, बैठ के। खड़े होके खाओगे तो घुटनों में जाएगा।",
+"You: “Body aise kaam nahi karti. Priya se pooch lo.”": "बॉडी ऐसे काम नहीं करती। प्रिया से पूछ लो।",
+"Mummy: “Priya theek se khaati hai. Priya doctor banegi. Priya apni maa ko phone karti hai.”": "प्रिया ठीक से खाती है। प्रिया डॉक्टर बनेगी। प्रिया अपनी माँ को फ़ोन करती है।",
+"Mummy: “Aur das baje se pehle ghar aana. Jab tak gate ki awaaz nahi sunungi, soungi nahi.”": "और दस बजे से पहले घर आना। जब तक गेट की आवाज़ नहीं सुनूँगी, सोऊँगी नहीं।",
+"You: “Haan haan.” Tumhe nahi pata ki yeh baat tumhe hamesha yaad rahegi.": "हाँ हाँ। तुम्हें नहीं पता कि यह बात तुम्हें हमेशा याद रहेगी।",
+"Teesri baar mein maachis jali. Kamra sunehra ho gaya.": "तीसरी बार में माचिस जली। कमरा सुनहरा हो गया।",
+"You soch rahe ho: Main yeh sab nahi maanta. Bas Dadi muskurati hain, isliye jalata hoon.": "मैं यह सब नहीं मानता। बस दादी मुस्कुराती हैं, इसलिए जलाता हूँ।",
+"Tah kiye kapdon ke neeche: 1998 ki ek peeli akhbaar cutting.": "तह किए कपड़ों के नीचे: उन्नीस सौ अट्ठानवे की एक पीली अख़बार कटिंग।",
+"From Kalipur Samachar: “Shanti Devi Hospital mein aag. Night nurse laapata.”": "शांति देवी हॉस्पिटल में आग। नाइट नर्स लापता।",
+"From usi page: “Saat saal ka mareez Munna ab tak nahi mila.”": "सात साल का मरीज़ मुन्ना अब तक नहीं मिला।",
+"You soch rahe ho: Dadi ne ise itne saal se kyun sambhal ke rakha hai?": "दादी ने इसे इतने साल से क्यों संभाल के रखा है?",
+"From TV: “Kalipur mein aaj raat gyarah baje se bijli kategi.”": "कालीपुर में आज रात ग्यारह बजे से बिजली कटेगी।",
+"From TV: “Log purani hospital building se door rahein.”": "लोग पुरानी हॉस्पिटल बिल्डिंग से दूर रहें।",
+"You TV band kar dete ho. Tumhe isse kya.": "तुम टीवी बंद कर देते हो। तुम्हें इससे क्या।",
+"Dadi: kahaniyan sunati hai, pallu mein gur chhupati hai, sab kuch dekh leti hai.": "कहानियाँ सुनाती है, पल्लू में गुड़ छुपाती है, सब कुछ देख लेती है।",
+"Dadi: “Le, gur. Apni maa ko mat batana. Ab sun.”": "ले, गुड़। अपनी माँ को मत बताना। अब सुन।",
+"Dadi: “Tere paida hone se pehle main Shanti Devi Hospital mein pochha lagati thi.”": "तेरे पैदा होने से पहले मैं शांति देवी हॉस्पिटल में पोछा लगाती थी।",
+"Dadi: “Sister Kamla raat ki nurse thi. Bahut saaf, bahut sakht. Use shor se nafrat thi.”": "सिस्टर कमला रात की नर्स थी। बहुत साफ़, बहुत सख़्त। उसे शोर से नफ़रत थी।",
+"Dadi: “Ek chhota bachcha raat ko rota tha. Ek subah uska bed khaali tha.”": "एक छोटा बच्चा रात को रोता था। एक सुबह उसका बेड खाली था।",
+"You: “Ghar chala gaya hoga, Dadi.”": "घर चला गया होगा, दादी।",
+"Dadi: “Uski maa toh bahar hi intezaar kar rahi thi.”": "उसकी माँ तो बाहर ही इंतज़ार कर रही थी।",
+"Dadi: “Aag ke baad Kamla dekh nahi sakti. Bas sunti hai. Kisi ki bhi awaaz bana sakti hai.”": "आग के बाद कमला देख नहीं सकती। बस सुनती है। किसी की भी आवाज़ बना सकती है।",
+"You: “Dadi, bhoot-voot kuch nahi hota.”": "दादी, भूत-वूत कुछ नहीं होता।",
+"Dadi: “Accha. Phir dhaage se kya dikkat. Kalai de. Agar wahan gaya, toh bolna mat.”": "अच्छा। फिर धागे से क्या दिक्कत। कलाई दे। अगर वहाँ गया, तो बोलना मत।",
+"Dadi ties kaala dhaaga tumhari kalai par.": "दादी तुम्हारी कलाई पर काला धागा बाँधती है।",
+"Munni mausi: sabzi bhi bechti hai aur Kalipur ke saare raaz bhi.": "सब्ज़ी भी बेचती है और कालीपुर के सारे राज़ भी।",
+"Munni mausi: “Arre, Mummy ka laadla! Tamatar chalis rupaye. Tere liye bhi chalis.”": "अरे, मम्मी का लाडला! टमाटर चालीस रुपये। तेरे लिए भी चालीस।",
+"You: “Badi meherbani, mausi.”": "बड़ी मेहरबानी, मौसी।",
+"Munni mausi: “Kal raat purane hospital mein roshni ghoom rahi thi. Bas maine dekha. Aur sirf baarah logon ko bataya.”": "कल रात पुराने हॉस्पिटल में रोशनी घूम रही थी। बस मैंने देखा। और सिर्फ़ बारह लोगों को बताया।",
+"Pandit ji: shaant, aadhe behre, kabhi hairaan nahi hote.": "शांत, आधे बहरे, कभी हैरान नहीं होते।",
+"Pandit ji: “Dadi ne bheja? Woh har Amavasya aati hain aur ek chhote bachche ke liye prarthana karti hain.”": "दादी ने भेजा? वो हर अमावस्या आती हैं और एक छोटे बच्चे के लिए प्रार्थना करती हैं।",
+"Pandit ji: “Aaj raat Amavasya hai. Jaldi ghar jana, beta.”": "आज रात अमावस्या है। जल्दी घर जाना, बेटा।",
+"Chotu: nau saal ka, aur Chotu ke hisaab se kabhi out nahi hota.": "नौ साल का, और छोटू के हिसाब से कभी आउट नहीं होता।",
+"You ball daalte ho. Middle stump ud gaya.": "तुम बॉल डालते हो। मिडल स्टंप उड़ गया।",
+"Chotu: “No ball! Main ready nahi tha! Dhoop mere kaan mein lag rahi thi!”": "नो बॉल! मैं रेडी नहीं था! धूप मेरे कान में लग रही थी!",
+"Chotu: “Kal bhi khelna. Promise?” Tum promise kar dete ho.": "कल भी खेलना। प्रॉमिस? तुम प्रॉमिस कर देते हो।",
+"Shaam se paani narangi ho gaya hai. Phone mein tum chaaron ki school wali photo hai.": "शाम से पानी नारंगी हो गया है। फ़ोन में तुम चारों की स्कूल वाली फ़ोटो है।",
+"You soch rahe ho: Rohan ne Imran ko yahin dhakka diya tha. Priya ne nikala. Maine chips pakde the.": "रोहन ने इमरान को यहीं धक्का दिया था। प्रिया ने निकाला। मैंने चिप्स पकड़े थे।",
+"You soch rahe ho: Agle saal college hum chaaron ko alag sheher bhej dega. Aisi ek shaam aur mil jaye.": "अगले साल कॉलेज हम चारों को अलग शहर भेज देगा। ऐसी एक शाम और मिल जाए।",
+"Bablu: ek-ek rupaya yaad rakhta hai, aur dikhata hai ki use tumhari parwah nahi.": "एक-एक रुपया याद रखता है, और दिखाता है कि उसे तुम्हारी परवाह नहीं।",
+"Bablu bhaiya: “Aao scientists! Chaar cutting? Pehle meri copy dekho. Rohan, teen sau chalis rupaye.”": "आओ साइंटिस्ट लोग! चार कटिंग? पहले मेरी कॉपी देखो। रोहन, तीन सौ चालीस रुपये।",
+"Bablu bhaiya: “Priya ki extra adrak, Imran ki kam cheeni. Dekha? Mujhe yaad hai. Tum paise dena yaad rakho.”": "प्रिया की एक्स्ट्रा अदरक, इमरान की कम चीनी। देखा? मुझे याद है। तुम पैसे देना याद रखो।",
+"Rohan: sabse zyada shor, poora joker, aur chupke se light jala ke sota hai.": "सबसे ज़्यादा शोर, पूरा जोकर, और चुपके से लाइट जला के सोता है।",
+"Rohan: “Mera best friend! Mera bhai! Teen sau chalis rupaye udhaar de de.”": "मेरा बेस्ट फ्रेंड! मेरा भाई! तीन सौ चालीस रुपये उधार दे दे।",
+"You: “Movie ke paise abhi tak baaki hain.”": "मूवी के पैसे अभी तक बाकी हैं।",
+"Rohan: “Woh movie bakwaas thi. Dard sehne ke paise nahi deta.”": "वो मूवी बकवास थी। दर्द सहने के पैसे नहीं देता।",
+"Rohan: “Ek din main famous hounga. Videos, millions of views. Tab sab bologe ki hum ise jaante the.”": "एक दिन मैं फ़ेमस होऊँगा। वीडियो, करोड़ों व्यूज़। तब सब बोलोगे कि हम इसे जानते थे।",
+"Priya: tez, ziddi, har baat ka saboot chahiye, aur chot lage toh sabse pehle help karti hai.": "तेज़, ज़िद्दी, हर बात का सबूत चाहिए, और चोट लगे तो सबसे पहले मदद करती है।",
+"Priya: “Anatomy. Do sau chhe haddiyan. Rohan sochne ke liye ek bhi use nahi karta.”": "एनाटॉमी। दो सौ छह हड्डियाँ। रोहन सोचने के लिए एक भी इस्तेमाल नहीं करता।",
+"You: “Tu bhoot maanti hai?”": "तू भूत मानती है?",
+"Priya: “Main kam oxygen, kharaab neend aur badha-chadha ke bolne wale ladkon ko maanti hoon.”": "मैं कम ऑक्सीजन, खराब नींद और बढ़ा-चढ़ा के बोलने वाले लड़कों को मानती हूँ।",
+"Priya: “Agar kabhi kahun ki maine bhoot dekha, toh mera bukhaar check karna.”": "अगर कभी कहूँ कि मैंने भूत देखा, तो मेरा बुखार चेक करना।",
+"Imran: shaant, sabr wala, kuch bhi theek kar deta hai, har vaada nibhata hai.": "शांत, सब्र वाला, कुछ भी ठीक कर देता है, हर वादा निभाता है।",
+"Imran: “Bablu ka radio. Taar dheela.” Radio par ek purana gaana baj uthta hai.": "बबलू का रेडियो। तार ढीला। रेडियो पर एक पुराना गाना बज उठता है।",
+"You: “Tu das shabd se zyada kabhi nahi bolta.”": "तू दस शब्द से ज़्यादा कभी नहीं बोलता।",
+"Imran: “Barbaad kyun karun?”": "बर्बाद क्यों करूँ?",
+"Imran: “Kahin bhi phas jaye, toh rukna. Main aaunga.”": "कहीं भी फँस जाए, तो रुकना। मैं आऊँगा।",
+"Rohan: “Announcement! Teri Dadi ka bhootiya hospital. Andar ek ghanta. Aaj raat.”": "अनाउंसमेंट! तेरी दादी का भूतिया हॉस्पिटल। अंदर एक घंटा। आज रात।",
+"Priya: “Woh bas ek tooti building hai, kharaab wiring wali.”": "वो बस एक टूटी बिल्डिंग है, खराब वायरिंग वाली।",
+"Imran: “Wiring main dekh lunga.”": "वायरिंग मैं देख लूँगा।",
+"Rohan: “Haarne wala mahine bhar biryani khilayega. Darr gaya, dhaage wale?”": "हारने वाला महीने भर बिरयानी खिलाएगा। डर गया, धागे वाले?",
+"You apni kalai dekhte ho. Mummy ne das baje kaha tha.": "तुम अपनी कलाई देखते हो। मम्मी ने दस बजे कहा था।",
+"Bablu bhaiya: “Wahan mat jao. Mere teen sau chalis kaun dega?”": "वहाँ मत जाओ। मेरे तीन सौ चालीस कौन देगा?",
+"You: “Done. Bhoot-voot kuch nahi hota.”": "डन। भूत-वूत कुछ नहीं होता।",
+"Mummy: “Das baje bola tha. Main soyi nahi. Khaana leke yahin baithi rahi.”": "दस बजे बोला था। मैं सोई नहीं। खाना लेके यहीं बैठी रही।",
+"You: “Sorry, Mummy.” Is baar dil se.": "सॉरी, मम्मी। इस बार दिल से।",
+"Mummy: “Priya aur Imran subah pahunch gaye. Rohan... uski maa abhi tak darwaze par hai.”": "प्रिया और इमरान सुबह पहुँच गए। रोहन... उसकी माँ अभी तक दरवाज़े पर है।",
+"Mummy: “Jao. Dadi raat bhar prarthana karti rahi hain.”": "जाओ। दादी रात भर प्रार्थना करती रही हैं।",
+"Dadi: “Dhaaga toot gaya. Matlab usne tujhe chhua.”": "धागा टूट गया। मतलब उसने तुझे छुआ।",
+"You: “Aap sahi thi, Dadi. Woh sach mein hai.”": "आप सही थीं, दादी। वो सच में है।",
+"Dadi: “Kamla ko bachche se nafrat nahi thi. Use bas shaanti chahiye thi. Usne dawai zyada de di.”": "कमला को बच्चे से नफ़रत नहीं थी। उसे बस शांति चाहिए थी। उसने दवाई ज़्यादा दे दी।",
+"Dadi: “Maine dekha tha. Tab main bees saal chhoti thi, aur darr gayi. Kuch nahi boli.”": "मैंने देखा था। तब मैं बीस साल छोटी थी, और डर गई। कुछ नहीं बोली।",
+"You: “Isiliye aap mandir jaati ho.”": "इसीलिए आप मंदिर जाती हो।",
+"Dadi: “Uska naam Munna tha. Ek diya jala aur dil mein uska naam le. Sirf dil mein.”": "उसका नाम मुन्ना था। एक दिया जला और दिल में उसका नाम ले। सिर्फ़ दिल में।",
+"Pankha chal raha hai, phir bhi lau seedhi khadi hai.": "पंखा चल रहा है, फिर भी लौ सीधी खड़ी है।",
+"You soch rahe ho: Munna. Tumhari maa intezaar karti rahi. Ab koi tumhe yaad karta hai.": "मुन्ना। तुम्हारी माँ इंतज़ार करती रही। अब कोई तुम्हें याद करता है।",
+"From aangan: gate apne aap band ho jaata hai.": "गेट अपने आप बंद हो जाता है।",
+"You soch rahe ho: Sharma uncle ki dukaan. Do ghante se paanch minute mein band kar rahe hain.": "शर्मा अंकल की दुकान। दो घंटे से पाँच मिनट में बंद कर रहे हैं।",
+"You soch rahe ho: Guddu ka auto. Na meter, na brake, par confidence poora.": "गुड्डू का ऑटो। न मीटर, न ब्रेक, पर कॉन्फ़िडेंस पूरा।",
+"Gaay kisi ke liye nahi hatti. Sadak ki asli maalkin wahi hai.": "गाय किसी के लिए नहीं हटती। सड़क की असली मालकिन वही है।",
+"From yaadein: Kalipur, ek chhota sa sheher. Chaar dost, aur college se pehle aakhri garmiyan.": "कालीपुर, एक छोटा सा शहर। चार दोस्त, और कॉलेज से पहले आख़िरी गर्मियाँ।",
+"You soch rahe ho: Aaj Amavasya hai. Dadi sabko yaad dila rahi hai. Koi nahi sunta.": "आज अमावस्या है। दादी सबको याद दिला रही है। कोई नहीं सुनता।",
+"You soch rahe ho: Suraj nikal aaya. Pair abhi bhi kaanp rahe hain. Mummy ne kaha tha das baje.": "सूरज निकल आया। पैर अभी भी काँप रहे हैं। मम्मी ने कहा था दस बजे।",
+"Priya: “Band hospital mein taaze genda phool kaun rakhta hai?”": "बंद हॉस्पिटल में ताज़े गेंदे के फूल कौन रखता है?",
+"Rohan: “Darr gaye? Bhoot-voot kuch nahi hota. Chalo!”": "डर गए? भूत-वूत कुछ नहीं होता। चलो!",
+"Rohan gayab hai. Baaki sab bikhar gaye.": "रोहन गायब है। बाकी सब बिखर गए।",
+"You: “Talab par hoon. Mummy ke kaam kar raha tha.”": "तालाब पर हूँ। मम्मी के काम कर रहा था।",
+"Rohan: “Ho gaye? Badhiya. Hum sab Bablu ki tapri par hain. ABHI aa.”": "हो गए? बढ़िया। हम सब बबलू की टपरी पर हैं। अभी आ।",
+"You: “Mere paas abhi sabzi hai.”": "मेरे पास अभी सब्ज़ी है।",
+"Rohan: “Leke aa. Bablu rakhwali karega. Aaj raat ke liye ek idea hai.”": "लेके आ। बबलू रखवाली करेगा। आज रात के लिए एक आइडिया है।",
+"Rohan: “Kahan hai yaar tu?”": "कहाँ है यार तू?",
+"From aakhri ward, Rohan ki awaaz mein: “Hum check-up karwane aaye hain.”": "हम चेक-अप करवाने आए हैं।",
+"Rohan: “SISTER KAMLA! Hum check-up karwane aaye hain!”": "सिस्टर कमला! हम चेक-अप करवाने आए हैं!"
+};
+Object.assign(HI,{"Chotu: “Bhaiya, match khelo! Pehle meri batting. Tum bowling karo.”": "भैया, मैच खेलो! पहले मेरी बैटिंग। तुम बॉलिंग करो।", "Chotu: “Aap jeet gaye... par woh trial ball thi! Kal phir khelna. Promise?”": "आप जीत गए... पर वो ट्रायल बॉल थी! कल फिर खेलना। प्रॉमिस?", "Chotu: “Main jeet gaya! Chotu champion! Kal phir khelna. Promise?”": "मैं जीत गया! छोटू चैंपियन! कल फिर खेलना। प्रॉमिस?", "Tum promise kar dete ho.": "तुम प्रॉमिस कर देते हो।"});
+const hiVoice=()=>voices.some(v=>/^hi/i.test(v.lang));
+function speak(text,lang,pitch,rate,man,vol=1){if(!synth)return;try{const u=new SpeechSynthesisUtterance(text),tag=v=>v.lang.replace('_','-').toLowerCase();
+ let pool=voices.filter(v=>tag(v)===lang.toLowerCase());if(!pool.length)pool=voices.filter(v=>tag(v).endsWith('-in'));
+ if(pool.length){const male=/ravi|hemant|prabhat|madhur|\bmale/i;u.voice=pool.find(v=>male.test(v.name)===!!man)||pool[0]}
+ u.lang=lang;u.pitch=pitch;u.rate=rate;u.volume=+$('oV').value*vol;synth.speak(u)}catch(e){}}
+function speakLine(t){synth?.cancel();if(!t)return;const hi=hiVoice()&&HI[t],m=t.match(/^([A-Za-z]+)[^:]*:\s*(.*)$/),c=m&&CAST[m[1]];speak(hi||(c?m[2]:t).replace(/[“”]/g,''),hi?'hi-IN':'en-IN',c?c[0]:1,c?c[1]:.95,c?c[2]:0)}
+/* calls from the street and neighbours: [Hindi, meaning, pitch, man] */
+const CALLS=[['सब्ज़ी ले लो, ताज़ी सब्ज़ी!','Sabzi le lo, taazi sabzi!',1.2,0],['चाय, गरम चाय!','Chai, garam chai!',.8,1],['अरे गुड्डू, ऑटो इधर ला!','Arre Guddu, auto idhar la!',.7,1],['बेटा, दूध उबल रहा है, देखो!','Beta, doodh ubal raha hai, dekho!',1.3,0],['कुल्फ़ी! मलाई कुल्फ़ी!','Kulfi! Malai kulfi!',1,1],['आउट है! साफ़ आउट है!','Out hai! Saaf out hai!',1.25,0],['आज अमावस्या है, जल्दी घर आना।','Aaj Amavasya hai, jaldi ghar aana.',.7,0],['कबाड़ी वाला! पुराना अख़बार, लोहा!','Kabaadi wala! Purana akhbaar, loha!',.75,1],['मुन्नी, ज़रा चीनी देना!','Munni, zara cheeni dena!',1.4,0],['बिजली फिर चली जाएगी आज रात।','Bijli phir chali jayegi aaj raat.',.9,1]];
+function chatter(dt){if(capT>0&&(capT-=dt)<=0)amb.textContent='';if(!day()||fin||full||sQ.length||cut||(ambV-=dt)>0||synth?.speaking)return;ambV=6+Math.random()*7;const[h,e,p,man]=CALLS[Math.random()*CALLS.length|0],hi=voices.some(v=>/^hi/i.test(v.lang));speak(hi?h:e,hi?'hi-IN':'en-IN',p,1,man,.6);amb.textContent=e;capT=4}
+const amb=document.createElement('div');amb.style.cssText='position:absolute;left:10%;right:10%;top:9%;text-align:center;opacity:.7;font-size:13px';$('hud').appendChild(amb);
+/* last test: her voice at the gate. Stay silent to live. */
+function finale(dt,idle){if(!fin){if(!talked||!idle||full)return false;fin=.01;gateOpen=false;amb.textContent='';deafen(5);speak(hiVoice()?'मैं हूँ। प्रिया। गेट खोलो। कुछ तो बोलो।':'Main hoon. Priya. Gate kholo. Kuch toh bolo.',hiVoice()?'hi-IN':'en-IN',1.35,.75,0);$('sub2').textContent='Gate par Priya ki awaaz: “Main hoon. Gate kholo. Kuch toh bolo.”';noise(300,1,.6);chObj('Priya toh subah hi ghar aa gayi thi. EK AAWAAZ BHI MAT NIKALNA.')}
+ fin+=dt;const E=touchDev?'✋ ':'E  ';$('msg').textContent=fin>5?`Chup raho... ${Math.max(0,Math.ceil(14-fin))}     (${E}jawab do)`:'';
+ if(fin>5){$('bars').style.display='';if(listen(dt)>=2)finish('answered');else if(fin>14)startEpilogue()}return true}
+
+/* ---------- playable chapters ---------- */
+const chObj=(t)=>$('obj').textContent=t;
+function chapter(n){cric=null;cricDue=false;pitchC.style.display='none';ch=n;step=0;road=0;full='';typed=0;if(bed)bed.gain.value=bedV.gain.value=n<3||n===5?0:1;talked=false;chT=-1;echoed=false;sQ=[];sT=0;pitch=300;$('sub2').textContent='';$('msg').textContent='';msgT=0;$('bars').style.display=n===4?'':'none';
+ if(n===1){Object.assign(P,{x:-37,z:12.4,yaw:Math.PI,pitch:0,light:false});chObj('Chapter 1: Ghar. Dadi se baat karo.')}
+ if(n===1){sQ=['From yaadein: Kalipur, ek chhota sa sheher. Chaar dost, aur college se pehle aakhri garmiyan.','You soch rahe ho: Aaj Amavasya hai. Dadi sabko yaad dila rahi hai. Koi nahi sunta.'];line(sQ.shift())}
+ if(n===5){Object.assign(P,{x:-37,z:-9,yaw:Math.PI,pitch:0,light:false});gate=1;gateOpen=true;fin=0;fear=dark=shake=0;ghost=null;face.classList.remove('on');if(mGain)mGain.gain.value=0;sQ=['You soch rahe ho: Suraj nikal aaya. Pair abhi bhi kaanp rahe hain. Mummy ne kaha tha das baje.'];line(sQ.shift())}
+ if(n===2)chObj('Chapter 2: Sadak se Bablu ki chai tapri tak jao.');
+ if(n===1){gate=0;gateOpen=tied=called=false}cut=null;drawHand();
+ if(n===3){Object.assign(P,{x:cc(21),z:cc(36),yaw:0,pitch:0,light:true});chObj('Chapter 3: Amavasya. Corridor mein doston ke peeche chalo.');sQ=['Priya: “Band hospital mein taaze genda phool kaun rakhta hai?”','Rohan: “Darr gaye? Bhoot-voot kuch nahi hota. Chalo!”'];line(sQ.shift())}
+ if(n===4){objective();say('Rohan gayab hai. Baaki sab bikhar gaye.',5);M.grace=25}}
+const friends=()=>ch===2?[[-36.4,called?-35.4:200,sRed],[-36.2,called?-37.3:200,sOr],[-37.5,called?-37.6:200,sWh],[-34.5,-36,sWh]]:ch===3?[[cc(21)-.5,Math.max(cc(29),P.z-2.4),sRed],[cc(21)+.5,Math.max(cc(29),P.z-2),sOr],[cc(21)+.1,Math.max(cc(29),P.z-3),sWh]]:[];
+function face3d(draw,root,who){const F=(m,x,y,z)=>draw(m,chain(root,trans(x,y,z))),talk=typed<full.length&&full.startsWith(who);
+ for(const s of[-1,1]){F(eW,s*.04,1.642,.115);if((time+who.length)%3.7>.12)F(pup,s*.038,1.642,.123);F(brow,s*.042,1.67,.118);F(ear,s*.122,1.62,0);if(who==='Imran'){F(rim,s*.042,1.658,.13);F(rim,s*.042,1.626,.13)}}
+ F(nose,0,1.612,.122);F(lips,0,1.565,.108);if(talk)F(pup,0,1.552-Math.abs(Math.sin(time*18))*.012,.11);
+ if(who==='Bablu'||who==='Imran'||who==='Police')F(stache,0,1.582,.115);if(who==='Dadi'){F(bindi,0,1.69,.118);F(bun,0,1.68,-.14)}if(who==='Mummy'){F(longHair,0,1.58,-.11);F(bindi,0,1.69,.118)}if(who==='Priya'){F(longHair,0,1.58,-.11);F(bindi,0,1.69,.118)}}
+function people(draw){const names=ch===1?['Dadi','Mummy']:['Rohan','Priya','Imran','Bablu','Munni','Pandit','Chotu'];
+ (ch===6?EPI[scene].who:ch===5?[[-36.2,5.4,sOr,'Mummy'],[-38,14,sWh,'Dadi']].concat(fin>1?[[-37,3,sRed,'Priya']]:[]):(ch===1?[[-38,14,sWh],[-35,16,sOr]]:ch===2?friends().concat([[-48.9,-58,sOr],[-26.4,-67,sWh],[-45,-89,sRed]]):friends()).map((p,i)=>[...p,names[i]])).forEach(([x,z,shirt,who])=>{const lie=ch===6&&scene===0&&who==='Rohan',root=lie?chain(trans(x,.2,z),rotX(-Math.PI/2),trans(0,-.9,0)):chain(trans(x,0,z),rotY(Math.atan2(P.x-x,P.z-z)+(ch===3?Math.PI:0)));
+ if(who==='Police')draw(hairCap,chain(root,trans(0,1.8,0)));
+ for(const s of[-1,1]){draw(pLeg,chain(root,trans(s*.1,.85,0),rotX(ch===3?Math.sin(P.step)*s*.4:0)));draw(pArm,chain(root,trans(s*.2,1.42,0),rotZ(s*.12)))}
+ draw(shirt,chain(root,trans(0,1.46,0)));draw(headS,chain(root,trans(0,1.75,0)));draw(hairCap,chain(root,trans(0,1.76,-.01)));face3d(draw,root,who);
+ if(ch===1||(ch===5&&who!=='Priya')||(ch===6&&(who==='Dadi'||who==='Mummy')))draw(dSari,chain(root,trans(0,.98,0)))});
+ if(ch===1||ch===5||ch===6)draw(fanM,chain(trans(-37,H-.4,14),rotY(time*7)));
+ if(day())for(const s of[-1,1]){const m=chain(trans(-37+s,0,4),rotY(-s*gate*1.6),trans(-s*.5,0,0));for(let k=-4;k<=4;k++)draw(gBar,chain(m,trans(k*.11,1,0),rotZ(1.5708),(()=>{const a=ident();a[0]=2.1;a[5]=.5;a[10]=.5;return a})()));for(const y of[.15,1.05,1.95])draw(gBar,chain(m,trans(0,y,0)))}}
+/* the ordinary day: [x, z, objective, prompt, lines] */
+let step=0,road=0;
+const TASKS={1:[
+[-35,16,'Mummy kitchen se bula rahi hai.','Mummy se baat karo',['Mummy: zor se chinta karti hai, sabko khilati hai, kuch nahi bhoolti.','Mummy: “Lo, hero jaag gaya! Shaam ho gayi. Kauwon ne bhi tumse zyada kaam kar liya.”','You: “Main padh raha tha, Mummy.”','Mummy: “Aankhen band karke? Jao, paani ki motor band karo. Tanki Mangalwar se beh rahi hai.”','Mummy: “Baad mein Munni se sabzi lana, aur Dadi ka prasad mandir le jana.”']],
+[-34.5,7,'Aangan mein paani ki motor band karo.','Motor band karo',['You: “Lo. Poori Ganga bacha li.”','You soch rahe ho: Wahi motor, wahi daant. Kalipur mein kabhi kuch nahi hota.']],
+[-35,16,'Mummy ke paas wapas jao.','Mummy se baat karo',['Mummy: “Yeh paratha khao. Nahi, baith ke. Khade hoke khaoge toh ghutno mein jayega.”','You: “Body aise kaam nahi karti. Priya se pooch lo.”','Mummy: “Priya theek se khaati hai. Priya doctor banegi. Priya apni maa ko phone karti hai.”','Mummy: “Aur das baje se pehle ghar aana. Jab tak gate ki awaaz nahi sunungi, soungi nahi.”','You: “Haan haan.” Tumhe nahi pata ki yeh baat tumhe hamesha yaad rahegi.']],
+[-37,17.3,'Dadi ke liye mandir wali shelf par diya jalao.','Diya jalao',['Teesri baar mein maachis jali. Kamra sunehra ho gaya.','You soch rahe ho: Main yeh sab nahi maanta. Bas Dadi muskurati hain, isliye jalata hoon.']],
+[-38.8,12,'Almari mein Mummy ke liye saaf dupatta dhoondho.','Almari kholo',['Tah kiye kapdon ke neeche: 1998 ki ek peeli akhbaar cutting.','From Kalipur Samachar: “Shanti Devi Hospital mein aag. Night nurse laapata.”','From usi page: “Saat saal ka mareez Munna ab tak nahi mila.”','You soch rahe ho: Dadi ne ise itne saal se kyun sambhal ke rakha hai?']],
+[-35,12.5,'Mummy ke dobara chillane se pehle TV dekho.','TV dekho',['From TV: “Kalipur mein aaj raat gyarah baje se bijli kategi.”','From TV: “Log purani hospital building se door rahein.”','You TV band kar dete ho. Tumhe isse kya.']],
+[-38,14,'Dadi ke paas baitho.','Dadi se baat karo',['Dadi: kahaniyan sunati hai, pallu mein gur chhupati hai, sab kuch dekh leti hai.','Dadi: “Le, gur. Apni maa ko mat batana. Ab sun.”','Dadi: “Tere paida hone se pehle main Shanti Devi Hospital mein pochha lagati thi.”','Dadi: “Sister Kamla raat ki nurse thi. Bahut saaf, bahut sakht. Use shor se nafrat thi.”','Dadi: “Ek chhota bachcha raat ko rota tha. Ek subah uska bed khaali tha.”','You: “Ghar chala gaya hoga, Dadi.”','Dadi: “Uski maa toh bahar hi intezaar kar rahi thi.”','Dadi: “Aag ke baad Kamla dekh nahi sakti. Bas sunti hai. Kisi ki bhi awaaz bana sakti hai.”','You: “Dadi, bhoot-voot kuch nahi hota.”','Dadi: “Accha. Phir dhaage se kya dikkat. Kalai de. Agar wahan gaya, toh bolna mat.”','Dadi ties kaala dhaaga tumhari kalai par.']]],
+2:[
+[-34.5,-36,'Sadak par Bablu ki tapri par wapas jao aur chai mangao.','Chai mangao',['Bablu: ek-ek rupaya yaad rakhta hai, aur dikhata hai ki use tumhari parwah nahi.','Bablu bhaiya: “Aao scientists! Chaar cutting? Pehle meri copy dekho. Rohan, teen sau chalis rupaye.”','Bablu bhaiya: “Priya ki extra adrak, Imran ki kam cheeni. Dekha? Mujhe yaad hai. Tum paise dena yaad rakho.”']],
+[-36.4,-35.4,'Rohan ke paas baitho.','Rohan se baat karo',['Rohan: sabse zyada shor, poora joker, aur chupke se light jala ke sota hai.','Rohan: “Mera best friend! Mera bhai! Teen sau chalis rupaye udhaar de de.”','You: “Movie ke paise abhi tak baaki hain.”','Rohan: “Woh movie bakwaas thi. Dard sehne ke paise nahi deta.”','Rohan: “Ek din main famous hounga. Videos, millions of views. Tab sab bologe ki hum ise jaante the.”']],
+[-36.2,-37.3,'Priya se poochho woh kya likh rahi hai.','Priya se baat karo',['Priya: tez, ziddi, har baat ka saboot chahiye, aur chot lage toh sabse pehle help karti hai.','Priya: “Anatomy. Do sau chhe haddiyan. Rohan sochne ke liye ek bhi use nahi karta.”','You: “Tu bhoot maanti hai?”','Priya: “Main kam oxygen, kharaab neend aur badha-chadha ke bolne wale ladkon ko maanti hoon.”','Priya: “Agar kabhi kahun ki maine bhoot dekha, toh mera bukhaar check karna.”']],
+[-37.5,-37.6,'Dekho Imran kya theek kar raha hai.','Imran se baat karo',['Imran: shaant, sabr wala, kuch bhi theek kar deta hai, har vaada nibhata hai.','Imran: “Bablu ka radio. Taar dheela.” Radio par ek purana gaana baj uthta hai.','You: “Tu das shabd se zyada kabhi nahi bolta.”','Imran: “Barbaad kyun karun?”','Imran: “Kahin bhi phas jaye, toh rukna. Main aaunga.”']],
+[-36.4,-35.4,'Sabke saath chai khatam karo.','Doston ke saath baitho',['Rohan: “Announcement! Teri Dadi ka bhootiya hospital. Andar ek ghanta. Aaj raat.”','Priya: “Woh bas ek tooti building hai, kharaab wiring wali.”','Imran: “Wiring main dekh lunga.”','Rohan: “Haarne wala mahine bhar biryani khilayega. Darr gaya, dhaage wale?”','You apni kalai dekhte ho. Mummy ne das baje kaha tha.','Bablu bhaiya: “Wahan mat jao. Mere teen sau chalis kaun dega?”','You: “Done. Bhoot-voot kuch nahi hota.”']]]};
+TASKS[2].unshift(
+[-47.9,-58,'Market mein Munni mausi se Mummy ke liye sabzi lo.','Sabzi kharido',['Munni mausi: sabzi bhi bechti hai aur Kalipur ke saare raaz bhi.','Munni mausi: “Arre, Mummy ka laadla! Tamatar chalis rupaye. Tere liye bhi chalis.”','You: “Badi meherbani, mausi.”','Munni mausi: “Kal raat purane hospital mein roshni ghoom rahi thi. Bas maine dekha. Aur sirf baarah logon ko bataya.”']],
+[-27.2,-66,'Dadi ka prasad Pandit ji ko do aur mandir ki ghanti bajao.','Ghanti bajao',['Pandit ji: shaant, aadhe behre, kabhi hairaan nahi hote.','Pandit ji: “Dadi ne bheja? Woh har Amavasya aati hain aur ek chhote bachche ke liye prarthana karti hain.”','Pandit ji: “Aaj raat Amavasya hai. Jaldi ghar jana, beta.”']],
+[-44.2,-90,'Cricket ground par Chotu ko bowler chahiye.','Chotu ke saath cricket khelo',['Chotu: nau saal ka, aur Chotu ke hisaab se kabhi out nahi hota.','Chotu: “Bhaiya, match khelo! Pehle meri batting. Tum bowling karo.”']],
+[-33,-96,'Talab ke paas aaram karo.','Talab ke paas baitho',['Shaam se paani narangi ho gaya hai. Phone mein tum chaaron ki school wali photo hai.','You soch rahe ho: Rohan ne Imran ko yahin dhakka diya tha. Priya ne nikala. Maine chips pakde the.','You soch rahe ho: Agle saal college hum chaaron ko alag sheher bhej dega. Aisi ek shaam aur mil jaye.']]);
+TASKS[5]=[
+[-37,5,'Mummy gate par intezaar kar rahi hai. Unke paas jao.','Mummy ko gale lagao',['Mummy: “Das baje bola tha. Main soyi nahi. Khaana leke yahin baithi rahi.”','You: “Sorry, Mummy.” Is baar dil se.','Mummy: “Priya aur Imran subah pahunch gaye. Rohan... uski maa abhi tak darwaze par hai.”','Mummy: “Jao. Dadi raat bhar prarthana karti rahi hain.”']],
+[-38,14,'Dadi intezaar kar rahi hain. Unhe kalai dikhao.','Dadi se baat karo',['Dadi: “Dhaaga toot gaya. Matlab usne tujhe chhua.”','You: “Aap sahi thi, Dadi. Woh sach mein hai.”','Dadi: “Kamla ko bachche se nafrat nahi thi. Use bas shaanti chahiye thi. Usne dawai zyada de di.”','Dadi: “Maine dekha tha. Tab main bees saal chhoti thi, aur darr gayi. Kuch nahi boli.”','You: “Isiliye aap mandir jaati ho.”','Dadi: “Uska naam Munna tha. Ek diya jala aur dil mein uska naam le. Sirf dil mein.”']],
+[-37,17.3,'Munna ke liye diya jalao.','Diya jalao',['Pankha chal raha hai, phir bhi lau seedhi khadi hai.','You soch rahe ho: Munna. Tumhari maa intezaar karti rahi. Ab koi tumhe yaad karta hai.','From aangan: gate apne aap band ho jaata hai.']]];
+const ARROWS=['↑','↗','→','↘','↓','↙','←','↖'];
+function guide(t){let x=t[0],z=t[1];if((P.z<-45&&z>-44)||(P.z>-43&&z<-45)){x=-37;z=-45}const dx=x-P.x,dz=z-P.z,sy=Math.sin(P.yaw),cy=Math.cos(P.yaw),a=Math.atan2(dx*cy-dz*sy,-dx*sy-dz*cy);return`${ARROWS[(Math.round(a/(Math.PI/4))+8)%8]} ${Math.round(Math.hypot(t[0]-P.x,t[1]-P.z))} m`}
+const ROAD=[[-6,'You soch rahe ho: Sharma uncle ki dukaan. Do ghante se paanch minute mein band kar rahe hain.'],[-14,'You soch rahe ho: Guddu ka auto. Na meter, na brake, par confidence poora.'],[-22,'Gaay kisi ke liye nahi hatti. Sadak ki asli maalkin wahi hai.']];
+const closeTo=()=>{const t=TASKS[ch]&&TASKS[ch][step];return !!t&&Math.hypot(P.x-t[0],P.z-t[1])<1.7};
+let full='',typed=0,pos=0,pitch=300;
+function line(t){if(ch!==4)speakLine(t);full=t;typed=0;pos=0;if(!t){$('sub2').textContent='';return}const who={Dadi:210,Rohan:330,Mummy:380,Munni:430,Pandit:140,Chotu:420,Priya:520,Imran:250,Bablu:160,You:400,Diary:120,From:90};for(const k in who)if(t.startsWith(k))pitch=who[k]}
+function tick(dt){if(typed>=full.length)return;pos+=dt*32;const n=Math.min(full.length,pos|0);if(n<=typed)return;
+ if(!hasVoice()&&(n/3|0)!==(typed/3|0)){const f=pitch*(.8+Math.random()*.6)*(Math.random()<.12?2:1);tone(f,f*(Math.random()<.5?.6:1.7),.065,.07,Math.random()<.5?'square':'sawtooth');if(ch===4)deafen(.15)}
+ typed=n;$('sub2').textContent=full.slice(0,n)}
+const atGate=()=>ch===1&&tied&&!cut&&!gateOpen&&Math.abs(P.x+37)<1.5&&Math.abs(P.z-4)<1.6;
+function converse(){if(cut==='ring'){if(cutT>1.4){cut='talk';cutT=0;sQ=['You: “Talab par hoon. Mummy ke kaam kar raha tha.”','Rohan: “Ho gaye? Badhiya. Hum sab Bablu ki tapri par hain. ABHI aa.”','You: “Mere paas abhi sabzi hai.”','Rohan: “Leke aa. Bablu rakhwali karega. Aaj raat ke liye ek idea hai.”'];line('Rohan: “Kahan hai yaar tu?”')}return}
+ if(full&&typed<full.length){typed=full.length;$('sub2').textContent=full;return}
+ if(full){line(sQ.shift()||'');return}
+ if(atGate()){gateOpen=true;for(let i=0;i<14;i++)setTimeout(()=>tone(300+i*20,280+i*20,.09,.05,'sawtooth'),i*70);return}
+ if(!closeTo())return;const t=TASKS[ch][step++];if(t[3]==='Ghanti bajao')for(const f of[523,1250,1790])tone(f,f*.995,2.5,.09);talked=step>=TASKS[ch].length;sQ=[...t[4]];if(t[3]==='Chotu ke saath cricket khelo')cricDue=true;line(sQ.shift());tone(660,990,.12,.08,'triangle')}
+/* ---------- gully cricket with Chotu ---------- */
+let cric=null,cricDue=false;
+const pitchC=document.createElement('canvas');pitchC.style.cssText='position:fixed;inset:0;width:100%;height:100%;z-index:3;pointer-events:none;display:none';document.body.appendChild(pitchC);
+const call=(hindi,roman)=>{synth?.cancel();speak(hiVoice()?hindi:roman,hiVoice()?'hi-IN':'en-IN',1,1.1,1)};
+function startCricket(){cric={mode:'bowl',balls:3,them:6,us:0,t:0,phase:'aim',x:0,dur:1.2,msg:'Chotu 6 run par khel raha hai. Teen ball daalo.',hit:null}}
+function cricPress(){const c=cric;if(!c||state!=='play')return;
+ if(c.mode==='done'){if(c.t>.8){const won=c.us>c.them;cric=null;pitchC.style.display='none';sQ=[won?'Chotu: “Aap jeet gaye... par woh trial ball thi! Kal phir khelna. Promise?”':'Chotu: “Main jeet gaya! Chotu champion! Kal phir khelna. Promise?”','Tum promise kar dete ho.'];line(sQ.shift())}return}
+ if(c.mode==='bowl'&&c.phase==='aim'){const m=Math.abs(Math.sin(c.t*3.2));c.x=Math.sin(c.t*3.2);c.phase='fly';c.t=0;c.dur=.8;
+  c.hit=m<.2?'OUT':m<.45?0:m<.75?2:4;noise(900,.15,.25)}
+ else if(c.mode==='bat'&&c.phase==='fly'&&c.hit===null){const e=Math.abs(c.t/c.dur-.88)*c.dur;c.hit=e<.05?6:e<.09?4:e<.14?2:e<.2?1:'MISS';if(c.hit!=='MISS'){noise(2200,.09,.7,'bandpass');tone(220,90,.12,.4)}}}
+function result(){const c=cric;c.balls--;
+ if(c.mode==='bowl'){if(c.hit==='OUT'){c.msg='OUT! Middle stump ud gaya!';call('आउट!','Out!');noise(1500,.4,.6);c.balls=0}else{c.them+=c.hit;c.msg=c.hit?`Chotu ne ${c.hit} run maare!`:'Dot ball!';if(c.hit===4)call('चौका!','Chauka!')}}
+ else{if(c.hit===null||c.hit==='MISS'){if(c.straight){c.msg='Bowled! Tum out ho gaye.';call('आउट!','Out!');noise(1500,.4,.6);c.balls=0}else c.msg='Miss! Ball bahar gayi.'}else{c.us+=c.hit;c.msg=c.hit===6?'SIXER!':c.hit===4?'CHAUKA!':`${c.hit} run.`;if(c.hit>=4)call(c.hit===6?'छक्का!':'चौका!',c.hit===6?'Chhakka!':'Chauka!')}}
+ c.phase='wait';c.t=0}
+function cricket(dt){const c=cric;c.t+=dt;
+ if(c.phase==='fly'&&c.t>=c.dur)result();
+ else if(c.phase==='wait'&&c.t>1.4){c.t=0;c.hit=null;
+  if(c.mode==='bowl'){if(c.balls>0)c.phase='aim';else{c.mode='bat';c.balls=6;c.phase='ready';c.msg=`Ab tumhari batting. Jeetne ke liye ${c.them+1} run, 6 ball mein.`}}
+  else if(c.us>c.them||c.balls<1){c.mode='done';c.msg=c.us>c.them?'TUM JEET GAYE!':'CHOTU JEET GAYA!'}else c.phase='ready'}
+ if(c.mode==='bat'&&c.phase==='ready'&&c.t>1.1){c.phase='fly';c.t=0;c.hit=null;c.dur=.85+Math.random()*.55;c.straight=Math.random()<.65;c.x=c.straight?0:(Math.random()<.5?-.7:.7)}
+ drawCricket()}
+function drawCricket(){const c=cric,w=pitchC.width=innerWidth,h=pitchC.height=innerHeight,g=pitchC.getContext('2d'),u=Math.min(w/500,h/600);pitchC.style.display='block';
+ const box=(x,y,a,b,col)=>{g.fillStyle=col;g.fillRect(x,y,a,b)},dot=(x,y,r,col)=>{g.fillStyle=col;g.beginPath();g.arc(x,y,r,0,TAU);g.fill()},text=(t,y,s,col='#fff')=>{g.fillStyle=col;g.font=`bold ${s*u}px Georgia`;g.textAlign='center';g.fillText(t,w/2,y,w-20)};
+ box(0,0,w,h*.28,'#e9a86a');box(0,h*.28,w,h,'#4f7d35');const far=h*.34,near=h*.82,cx=w/2;
+ g.fillStyle='#c9a56b';g.beginPath();g.moveTo(cx-55*u,far);g.lineTo(cx+55*u,far);g.lineTo(cx+170*u,near+60*u);g.lineTo(cx-170*u,near+60*u);g.fill();
+ const stumps=(y,s,down)=>{for(let i=-1;i<2;i++){g.save();g.translate(cx+i*14*u*s,y);g.rotate(down?i*.8+.3:0);box(-3*u*s,-70*u*s,6*u*s,70*u*s,'#f1dfae');g.restore()}};
+ const boy=(x,y,s,shirt,bat)=>{box(x-16*s,y-55*s,11*s,55*s,'#223');box(x+5*s,y-55*s,11*s,55*s,'#223');box(x-22*s,y-115*s,44*s,62*s,shirt);dot(x,y-135*s,20*s,'#a66c4d');dot(x,y-145*s,17*s,'#111');if(bat!==undefined){g.save();g.translate(x+22*s,y-90*s);g.rotate(bat);box(-4*s,0,8*s,25*s,'#222');box(-9*s,25*s,18*s,75*s,'#d9a441');g.restore()}};
+ const out=c.phase==='wait'&&(c.hit==='OUT'||(c.mode==='bat'&&(c.hit===null||c.hit==='MISS')&&c.straight));
+ const p=c.phase==='fly'?c.t/c.dur:0,swing=c.mode==='bat'&&c.hit!==null?-2.2:.15;
+ if(c.mode==='bat'){stumps(near+40*u,1.2,out);boy(cx,far+10*u,.55*u,'#c33');boy(cx-55*u,near+35*u,1.1*u,'#2a5db0',swing);
+  if(c.phase==='fly'){const done=c.hit!==null&&c.hit!=='MISS';if(done){const k=Math.min(1,(c.t-c.dur*.6)/(c.dur*.4));dot(cx+c.x*40*u+k*220*u,near-60*u-k*h*.45,8*u,'#c0141c')}else dot(cx+c.x*90*u*p,far+(near-far)*p-Math.abs(Math.sin(p*Math.PI*1.6))*55*u,(4+9*p)*u,'#c0141c')}}
+ else{stumps(far+15*u,.65,out);boy(cx-34*u,far+15*u,.6*u,'#c33',c.phase==='fly'&&p>.75&&c.hit!=='OUT'?-2:.2);boy(cx+95*u,near+55*u,1.05*u,'#2a5db0');
+  if(c.phase==='fly')dot(cx+(95-95*p+(c.hit==='OUT'?0:c.x*60*p))*u,near-70*u+(far-near+60*u)*p-Math.sin(p*Math.PI)*70*u,(12-7*p)*u,'#c0141c');
+  if(c.phase==='aim'){const y=h*.9,W=300*u;box(cx-W/2,y,W,18*u,'#b33');box(cx-W*.38,y,W*.76,18*u,'#d90');box(cx-W*.1,y,W*.2,18*u,'#2b5');box(cx+Math.sin(c.t*3.2)*W/2-3*u,y-7*u,6*u,32*u,'#fff')}}
+ box(0,0,w,92*u,'#000a');text(`CHOTU ${c.them}   |   TUM ${c.us}   |   Ball ${c.balls}`,34*u,22);text(c.msg,72*u,19,'#ffd76a');
+ const b=touchDev?'Screen tap karo':'Space / E / click';text(c.mode==='done'?b+': aage badho':c.mode==='bowl'?b+': marker hare hisse mein ho tab ball daalo':b+': ball bat ke paas aaye tab maaro',h-14*u,16)}
+addEventListener('pointerdown',e=>{if(cric&&state==='play'&&!e.target.closest('button'))cricPress()});
+
+function drawHand(){const c=$('hand'),g=c.getContext('2d'),w=c.width=innerWidth,h=c.height=innerHeight,u=h/600;if(!cut)return;
+ const arm=(a,b,x,y,r)=>{g.strokeStyle='#9c6446';g.lineCap='round';g.lineWidth=r*u;g.beginPath();g.moveTo(a,b);g.lineTo(x,y);g.stroke()},box=(x,y,a,b,r,col)=>{g.fillStyle=col;g.beginPath();g.roundRect(x,y,a,b,r);g.fill()};
+ if(cut==='tie'){const x=w*.48,y=h*.72,t=Math.min(3,cutT);arm(w*.15,h+60*u,x,y,95);arm(x,y,x+80*u,y-45*u,75);
+  g.strokeStyle='#050505';g.lineWidth=5*u;for(let i=0;i<t;i++){g.beginPath();g.ellipse(x-18*u+i*11*u,y+8*u-i*6*u,20*u,52*u,.95,0,TAU*Math.min(1,t-i));g.stroke()}
+  if(cutT<3){const a=cutT*TAU,hx=x+Math.cos(a)*55*u,hy=y+Math.sin(a)*55*u;g.beginPath();g.moveTo(x,y);g.lineTo(hx,hy);g.stroke();arm(w*.85,h*.35,hx+25*u,hy-10*u,48)}
+  else{g.beginPath();g.moveTo(x-14*u,y+60*u);g.lineTo(x,y+30*u);g.lineTo(x+16*u,y+70*u);g.stroke();box(x-8*u,y+23*u,16*u,14*u,7*u,'#000')}return}
+ const e=v=>{v=clamp(v,0,1);return v*v*(3-2*v)},ring=cut==='ring',down=cut==='down',k=ring?e((cutT-.8)/.8):down?1-e(cutT):1,ear=cut==='talk'?e(cutT/.8):down?1:0,buzz=ring&&cutT%1.4<.6?Math.sin(time*95)*7*u:0;
+ g.translate(w*(.74-.22*k+.28*ear*k)+buzz,h*(1.03-.45*k+(down?e(cutT)*.5:0)));g.rotate(-.25*(1-k)+.22*ear);g.scale(u*(.7+.3*k-.15*ear),u*(.7+.3*k-.15*ear));
+ arm(260*1,520,60,130,120/u);box(-110,-20,220,200,70,'#9c6446');box(-100,-190,200,380,26,'#111');box(-90,-172,180,344,12,ring?'#14304a':'#0f3a22');
+ g.textAlign='center';g.fillStyle='#fff';g.font='34px sans-serif';g.fillText('Rohan',0,-70);g.font='18px sans-serif';g.fillText(ring?'Call aa rahi hai…':'00:0'+Math.min(9,cutT|0),0,-40);
+ box(-28,-140,56,56,28,'#b5651d');if(ring){box(-72,80,56,56,28,'#d33');box(16,80,56,56,28,'#2b5')}else box(-28,80,56,56,28,'#d33');
+ for(let i=0;i<4;i++)box(-128,-40+i*52,44,40,20,'#8d583d');box(82,40,48,110,24,'#a66c4d')}
+function prologue(dt){if(cric){cricket(dt);$('msg').textContent='';return}tick(dt);const idle=!full&&!sQ.length;
+ if(cricDue&&idle){cricDue=false;startCricket();return}
+ if(!tied&&full.startsWith('Dadi ties')){tied=true;cut='tie';cutT=0}
+ if(cut){const before=cutT;cutT+=dt;
+  if(cut==='ring'&&(before===0||(cutT/1.4|0)!==(before/1.4|0))){tone(180,175,.55,.18,'square');setTimeout(()=>tone(880,880,.25,.08),100);navigator.vibrate?.(500)}
+  if(cut==='tie'&&cutT>4.5)cut=null;
+  if(cut==='talk'&&idle&&cutT>.5){cut='down';cutT=0}
+  if(cut==='down'&&cutT>1){cut=null}
+  drawHand()}
+ if(ch===2&&step===4&&!cut&&idle&&!called){called=true;cut='ring';cutT=0}
+ if(ch===1&&tied&&!cut&&idle&&!gateOpen)chObj('Chapter 1: Gate kholo. Mummy ke kaam karne jao.');
+ gate=clamp(gate+(gateOpen?dt*.7:-dt*.9),0,1);
+ chatter(dt);if(ch===5&&finale(dt,idle))return;
+ if(day()&&Math.random()<dt*.6){const f=2400+Math.random()*900;tone(f,f*1.3,.08,.025)}
+ const E=touchDev?'✋ ':'E  ';
+ if(day()&&idle&&!cut&&!talked&&TASKS[ch][step])chObj(`${ch===5?'Ant':'Chapter '+ch}: ${TASKS[ch][step][2]}  ${guide(TASKS[ch][step])}`);
+ if(ch===2&&idle&&road<ROAD.length&&P.z<ROAD[road][0])line(ROAD[road++][1]);
+ $('msg').textContent=cut==='ring'?(cutT>1.4?E+'Phone uthao':''):full?E+'Aage':day()&&closeTo()?E+TASKS[ch][step][3]:atGate()?E+'Gate kholo':'';
+ $('lockTip').hidden=touchDev||!!document.pointerLockElement;
+ if(ch===1&&gateOpen&&P.z<3.5)chapter(2);
+ else if(ch===2&&talked&&idle)chapter(3);
+ else if(ch===3){if(chT<0&&P.z<cc(31)){chT=0;sQ=['From aakhri ward, Rohan ki awaaz mein: “Hum check-up karwane aaye hain.”'];line('Rohan: “SISTER KAMLA! Hum check-up karwane aaye hain!”')}
+  else if(chT===0){if(!echoed&&full.startsWith('From')){echoed=true;try{const v=new SpeechSynthesisUtterance(hiVoice()?'हम चेक अप करवाने आए हैं':'Hum check up karwane aaye hain');v.lang=hiVoice()?'hi-IN':'en-IN';v.rate=.6;v.pitch=.4;v.volume=+$('oV').value;speechSynthesis.speak(v)}catch(e){}}
+   if(!full&&!sQ.length){dark=2.2;sting();shake=1;chapter(4)}}}
+ dark=Math.max(0,dark-dt);shake=Math.max(0,shake-dt*1.6)}
+
 /* ---------- update ---------- */
 function monster(dt){
  const dx=P.x-M.x,dz=P.z-M.z,dist=Math.hypot(dx,dz);M.grace-=dt;
- const lv=listen(dt),awake=M.grace<=0;
+ const lv=listen(dt),awake=M.grace<=0&&!D.deaf;
  const spoke=awake&&lv>0&&dist<[0,5,16,99][lv];
  const stepped=awake&&dist<P.noise;
- if(spoke&&lv===3){if(M.mode!=='chase'){sting();say('IT HEARD YOU.',2);noise(900,1.2,.5,'bandpass');M.t=0}M.mode='chase';M.lost=0;M.tx=P.x;M.tz=P.z}
+ if(spoke&&lv===3){if(M.mode!=='chase'){sting();say('USNE SUN LIYA.',2);noise(900,1.2,.5,'bandpass');M.t=0}M.mode='chase';M.lost=0;M.tx=P.x;M.tz=P.z}
  else if(spoke||stepped){const fresh=Math.hypot((M.tx??1e9)-P.x,(M.tz??1e9)-P.z)>1.2||!M.path.length;M.tx=P.x;M.tz=P.z;
-  if(M.mode==='chase')M.lost=0;else{if(M.mode!=='hunt'&&spoke)say('Something turns toward your voice.',2.5);M.mode='hunt';if(fresh)M.path=findPath(M.x,M.z,P.x,P.z)}}
+  if(M.mode==='chase')M.lost=0;else{if(M.mode!=='hunt'&&spoke)say('Koi tumhari awaaz ki taraf muda hai.',2.5);M.mode='hunt';if(fresh)M.path=findPath(M.x,M.z,P.x,P.z)}}
  if(M.mode==='chase'){M.lost+=dt;if(M.lost>3)M.mode='hunt';M.t-=dt;if(M.t<=0){M.path=findPath(M.x,M.z,M.tx,M.tz);M.t=.35}}
  else if(!M.path.length){M.mode='roam';let c=randomCell();if(rnd()<.45){c=[P.x,P.z]}if(M.grace>0)c=[cc(1),cc(1+(rnd()*7|0))];M.path=findPath(M.x,M.z,c[0],c[1])}
  let t=M.path[0];
@@ -408,33 +753,38 @@ function monster(dt){
  if(!t&&M.mode!=='roam'&&Math.hypot(M.tx-M.x,M.tz-M.z)>.25&&los(M.x,M.z,M.tx,M.tz))t=[M.tx,M.tz];
  const speed=M.mode==='chase'?3.55+fuses*.18:M.mode==='hunt'?2.3:1.15+fuses*.12;
  if(M.wait>0){M.wait-=dt;if(!spoke&&!stepped)t=null}
+ if(D.freeze)t=null;
  if(t){const ex=t[0]-M.x,ez=t[1]-M.z,d=Math.hypot(ex,ez);if(d<.2){M.path.shift();if(!M.path.length&&M.mode!=='roam')M.wait=2.5}else{let a=Math.atan2(ex,ez)-M.yaw;a=Math.atan2(Math.sin(a),Math.cos(a));M.yaw+=a*Math.min(1,dt*8);const s=Math.min(d,speed*dt),nx=M.x+ex/d*s,nz=M.z+ez/d*s;if(!solid(nx,M.z))M.x=nx;if(!solid(M.x,nz))M.z=nz;M.walk+=s*2.6}}
  const n=M.walk/Math.PI|0;if(n!==M.stepN){M.stepN=n;const v=clamp(1-dist/18,0,1),rel=Math.sin(P.yaw-Math.atan2(-dx,-dz)+Math.PI);if(v>0)noise(190,.22,v*v*1.4*(los(M.x,M.z,P.x,P.z)?1:.5),'lowpass',clamp(rel,-.9,.9))}
  if(mGain){const v=clamp(1-dist/16,0,1);mGain.gain.setTargetAtTime(v*v*(M.mode==='chase'?.9:.4),ac.currentTime,.1);if(mPan.pan){const rx=Math.cos(P.yaw),rz=-Math.sin(P.yaw);mPan.pan.setTargetAtTime(clamp(-(dx*rx+dz*rz)/(dist||1),-1,1),ac.currentTime,.05)}}
  const target=M.mode==='chase'?1:clamp(1-dist/11,0,1)*.7;fear+=(target-fear)*Math.min(1,dt*2);
  if(!seen&&dist<12&&los(M.x,M.z,P.x,P.z)&&-(dx*-Math.sin(P.yaw)+dz*-Math.cos(P.yaw))/dist>.8){seen=true;sting()}
- if(M.grace<=0&&dist<.8&&los(M.x,M.z,P.x,P.z)){state='dying';dead=0;ghost=null;scream();showFace(900);unlock();if(mGain)mGain.gain.value=0}
+ if(!D.god&&M.grace<=0&&dist<.8&&los(M.x,M.z,P.x,P.z)){state='dying';dead=0;ghost=null;scream();showFace(900);unlock();if(mGain)mGain.gain.value=0}
 }
-function interact(){
- for(let i=0;i<items.length;i++){const it=items[i];if(Math.hypot(it.x-P.x,it.z-P.z)<1.6){items.splice(i,1);tone(520,900,.15,.2,'triangle');noise(3000,.08,.2,'highpass');if(it.t==='fuse'){fuses++;if(fuses===2)jumpscare('face');say(fuses<3?'Fuse found. It heard that.':'All three fuses. Back to the exit.');if(M.mode!=='chase'){M.mode='hunt';M.path=findPath(M.x,M.z,P.x,P.z);M.grace=Math.min(M.grace,5)}objective()}else{P.bat=Math.min(100,P.bat+45);say('Battery +45')}return}}
- if(Math.hypot(panel.x-P.x,panel.z-P.z)<2&&!power){if(fuses===3){power=true;tone(40,220,2,.4,'sawtooth');noise(800,1,.6);say('The power is on. So is the noise.');M.mode='hunt';M.path=findPath(M.x,M.z,P.x,P.z);objective()}else say('The panel needs three fuses.')}
- else if(Math.hypot(exit.x-P.x,exit.z-P.z)<2){if(power)finish(true);else{noise(300,.3,.7);say('Locked. The magnetic lock needs power.')}}
+function interact(){if(ch===6){epiNext();return}if(ch===5&&fin){if(fin>5)finish('answered');return}if(calm()){converse();return}
+ for(let i=0;i<items.length;i++){const it=items[i];if(Math.hypot(it.x-P.x,it.z-P.z)<1.6){items.splice(i,1);tone(520,900,.15,.2,'triangle');noise(3000,.08,.2,'highpass');if(it.t==='fuse'){fuses++;if(fuses===2)jumpscare('face');say(fuses<3?'Fuse mil gaya. Usne sun liya.':'Teeno fuse mil gaye. Exit par wapas jao.');if(M.mode!=='chase'){M.mode='hunt';M.path=findPath(M.x,M.z,P.x,P.z);M.grace=Math.min(M.grace,5)}objective()}else{P.bat=Math.min(100,P.bat+45);say('Battery +45')}return}}
+ if(Math.hypot(panel.x-P.x,panel.z-P.z)<2&&!power){if(fuses===3){power=true;tone(40,220,2,.4,'sawtooth');noise(800,1,.6);say('Bijli aa gayi. Aur shor bhi.');M.mode='hunt';M.path=findPath(M.x,M.z,P.x,P.z);objective()}else say('Panel mein teen fuse chahiye.')}
+ else if(Math.hypot(exit.x-P.x,exit.z-P.z)<2){if(power)chapter(5);else{noise(300,.3,.7);say('Band hai. Lock kholne ke liye bijli chahiye.')}}
 }
-function update(dt){
+function update(dt){if(ch===6){epilogue(dt);return}
+
  let f=(keys.KeyW||keys.ArrowUp?1:0)-(keys.KeyS||keys.ArrowDown?1:0)-stick.y,s=(keys.KeyD||keys.ArrowRight?1:0)-(keys.KeyA||keys.ArrowLeft?1:0)+stick.x;
  const len=Math.hypot(f,s);if(len>1){f/=len;s/=len}
+ if(D.battery)P.bat=100;if(D.stamina){P.sta=100;P.tired=false}if(D.noscare)scareT=ambT=30;
  const crouch=keys.KeyC,moving=len>.1,run=(keys.ShiftLeft||keys.ShiftRight)&&moving&&!crouch&&!P.tired;
  P.sta=clamp(P.sta+(run?-22:13)*dt,0,100);if(P.sta<=0)P.tired=true;if(P.sta>35)P.tired=false;
- const sp=(run?4.4:crouch?1.2:2.3)*dt,sy=Math.sin(P.yaw),cy=Math.cos(P.yaw),mx=(-sy*f+cy*s)*sp,mz=(-cy*f-sy*s)*sp;
- if(!blocked(P.x+mx,P.z,.3))P.x+=mx;if(!blocked(P.x,P.z+mz,.3))P.z+=mz;
+ const sp=(run?4.4:crouch?1.2:2.3)*dt*D.speed,sy=Math.sin(P.yaw),cy=Math.cos(P.yaw),mx=(-sy*f+cy*s)*sp,mz=(-cy*f-sy*s)*sp;
+ if(D.noclip||!blocked(P.x+mx,P.z,.3))P.x+=mx;if(D.noclip||!blocked(P.x,P.z+mz,.3))P.z+=mz;
  P.h+=((crouch?1.05:1.65)-P.h)*Math.min(1,dt*10);
  if(moving){const prev=Math.sin(P.step);P.step+=dt*(run?13:crouch?6:8.5);if(prev>0&&Math.sin(P.step)<=0)noise(run?700:420,.12,run?.5:crouch?.06:.22)}
  P.noise=moving?run?13:crouch?1.2:4.5:0;
- if(P.light){P.bat=Math.max(0,P.bat-dt*.55);if(!P.bat){P.light=false;say('The flashlight died.')}}
+ if(P.light){P.bat=Math.max(0,P.bat-dt*.55);if(!P.bat){P.light=false;say('Torch band ho gayi.')}}
  if(msgT>0&&(msgT-=dt)<=0)$('msg').textContent='';
  const near=items.find(i=>Math.hypot(i.x-P.x,i.z-P.z)<1.6);
- if(msgT<=0){const t=near?`E  Take ${near.t==='fuse'?'fuse':'battery'}`:Math.hypot(panel.x-P.x,panel.z-P.z)<2&&!power?'E  Fuse panel':Math.hypot(exit.x-P.x,exit.z-P.z)<2?'E  Open door':'';$('msg').textContent=touchDev?t.replace(/^E  /,'✋ '):t}
+ if(msgT<=0){const t=near?`E  ${near.t==='fuse'?'Fuse':'Battery'} uthao`:Math.hypot(panel.x-P.x,panel.z-P.z)<2&&!power?'E  Fuse panel':Math.hypot(exit.x-P.x,exit.z-P.z)<2?'E  Darwaza kholo':'';$('msg').textContent=touchDev?t.replace(/^E  /,'✋ '):t}
+ if(calm()){prologue(dt);return}
  monster(dt);
+ story(dt);
  for(const tr of traps){if(tr.t>=0)tr.t+=dt;else if(Math.hypot(tr.x-P.x,tr.z-P.z)<3.4&&los(P.x,P.z,tr.x,tr.z))fall(tr)}
  shake=Math.max(0,shake-dt*1.6);
  if((heartT-=dt)<0&&fear>.15){heartT=1.15-fear*.7;tone(62,38,.14,fear*.6);setTimeout(()=>tone(52,32,.16,fear*.45),170)}
@@ -455,6 +805,8 @@ function creature(draw){
  draw(pelvis,chain(hip,trans(0,.1,0)));
  draw(torso,chain(spine,trans(0,.72,0)));
  for(let i=0;i<4;i++)for(const s of[-1,1])draw(rib,chain(spine,trans(s*.04,.62-i*.09,.1+i*-.008),rotZ(s*1.35),rotX(-.5)));
+ draw(skirt,chain(hip,trans(0,.1,0)));draw(hem,chain(hip,trans(0,-.84,0)));
+ draw(pallu,chain(spine,trans(-.19,.72,-.08),rotX(.22+Math.sin(time*2)*.08)));
  /* vertical mouth splitting the chest, opening as it hunts */
  const gape=(chase?.07:.02)+Math.max(0,Math.sin(time*2.4))*.025,wide=ident();wide[0]=gape*26;wide[5]=10;
  draw(voidM,chain(spine,trans(0,.38,.19),wide));
@@ -489,9 +841,9 @@ function drawWorld(pr,withGlow){
  const um=pr.u('uM'),draw=(mesh,m)=>{gl.uniformMatrix4fv(um,false,m);gl.bindVertexArray(mesh.vao);gl.drawArrays(gl.TRIANGLES,0,mesh.n)};
  draw(sceneMesh,ident());
  drawTraps(draw);
- creature(draw);
+ if(calm())people(draw);else{draw(chappalM,trans(cc(21),0,cc(30)));creature(draw)}
  if(ghost){const k={x:M.x,z:M.z,yaw:M.yaw,mode:M.mode};Object.assign(M,{x:ghost.x,z:ghost.z,yaw:Math.atan2(P.x-ghost.x,P.z-ghost.z),mode:'chase'});creature(draw);Object.assign(M,k)}
- for(const it of items){const m=chain(trans(it.x,.35+Math.sin(time*2+it.x)*.04,it.z),rotY(time*1.5),rotZ(.4));draw(it.t==='fuse'?itemFuse:itemBat,m)}
+ for(const it of calm()?[]:items){const m=chain(trans(it.x,.35+Math.sin(time*2+it.x)*.04,it.z),rotY(time*1.5),rotZ(.4));draw(it.t==='fuse'?itemFuse:itemBat,m)}
  if(withGlow)draw(power?bulbG:bulbR,trans(panel.x,1.52,panel.z+.09));
 }
 let frames=0,fpsT=0,lowT=0;
@@ -509,23 +861,23 @@ function render(dt){
  const lvp=mul(persp(1.25,1,.12,28),look(fp,fd));
  gl.enable(gl.DEPTH_TEST);gl.disable(gl.CULL_FACE);
  if(flash>0){gl.bindFramebuffer(gl.FRAMEBUFFER,sm.fb);gl.viewport(0,0,sm.s,sm.s);gl.clear(gl.DEPTH_BUFFER_BIT);gl.useProgram(depth.p);gl.uniformMatrix4fv(depth.u('uVP'),false,lvp);gl.enable(gl.POLYGON_OFFSET_FILL);gl.polygonOffset(2,3);drawWorld(depth,false);gl.disable(gl.POLYGON_OFFSET_FILL)}
- gl.bindFramebuffer(gl.FRAMEBUFFER,rt.fb);gl.viewport(0,0,rt.w,rt.h);gl.clearColor(0,0,0,1);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
+ gl.bindFramebuffer(gl.FRAMEBUFFER,rt.fb);gl.viewport(0,0,rt.w,rt.h);gl.clearColor(...(ch===5||ch===6?[.75,.68,.6]:ch<3?[.5,.36,.34]:[0,0,0]),1);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
  gl.useProgram(main.p);const u=main.u;
- gl.uniformMatrix4fv(u('uVP'),false,mul(persp(1.22,rt.w/rt.h,.05,60),look(cam,dir)));gl.uniformMatrix4fv(u('uLVP'),false,lvp);
+ gl.uniformMatrix4fv(u('uVP'),false,mul(persp(1.22,rt.w/rt.h,.05,day()?140:60),look(cam,dir)));gl.uniformMatrix4fv(u('uLVP'),false,lvp);
  gl.uniform1i(u('uA'),0);gl.uniform1i(u('uNm'),1);gl.uniform1i(u('uSh'),2);
- gl.uniform3fv(u('uCam'),cam);gl.uniform3fv(u('uFP'),fp);gl.uniform3fv(u('uFD'),fd);gl.uniform1f(u('uFlash'),flash);gl.uniform1f(u('uBright'),+$('oB').value);gl.uniform1f(u('uTexel'),1/sm.s);gl.uniform1i(u('uPCF'),o.pcf);gl.uniform1i(u('uBump'),o.bump);
+ gl.uniform3fv(u('uCam'),cam);gl.uniform3fv(u('uFP'),fp);gl.uniform3fv(u('uFD'),fd);gl.uniform1f(u('uFlash'),flash);gl.uniform1f(u('uBright'),+$('oB').value);gl.uniform1f(u('uTexel'),1/sm.s);gl.uniform1i(u('uPCF'),o.pcf);gl.uniform1i(u('uBump'),o.bump);gl.uniform1f(u('uDay'),D.bright?.6:ch===6&&scene===0?.28:ch===5||ch===6?.55:ch<3?.42:0);
  const near=lamps.map(l=>[(l.x-cam[0])**2+(l.z-cam[2])**2,l]).sort((a,b)=>a[0]-b[0]).slice(0,o.nl);
  const lp=new Float32Array(48),lc=new Float32Array(36);
- near.forEach(([,l],i)=>{let k=Math.sin(time*11+l.ph)*Math.sin(time*2.3+l.ph*3)>.45?.08:.8+Math.sin(time*50+l.ph)*.08;if(power)k=1.5;lp.set([l.x,l.y-.25,l.z,6.5],i*4);lc.set(l.c.map(v=>v*k*.55),i*3)});
+ near.forEach(([,l],i)=>{let k=Math.sin(time*11+l.ph)*Math.sin(time*2.3+l.ph*3)>.45?.08:.8+Math.sin(time*50+l.ph)*.08;if(power)k=1.5;if(l.day)k=.9;lp.set([l.x,l.y-.25,l.z,6.5],i*4);lc.set(l.c.map(v=>v*k*.55),i*3)});
  gl.uniform1i(u('uNL'),near.length);gl.uniform4fv(u('uLP'),lp);gl.uniform3fv(u('uLC'),lc);
  drawWorld(main,true);
- gl.bindFramebuffer(gl.FRAMEBUFFER,null);gl.viewport(0,0,cv.width,cv.height);gl.disable(gl.DEPTH_TEST);gl.useProgram(post.p);gl.uniform1i(post.u('uT'),3);gl.uniform1f(post.u('uTime'),time%100);gl.uniform1f(post.u('uFear'),state==='menu'?0:fear);gl.uniform1f(post.u('uDead'),state==='dying'?clamp(dead-.6,0,.9):0);gl.bindVertexArray(null);gl.drawArrays(gl.TRIANGLES,0,3);
+ gl.bindFramebuffer(gl.FRAMEBUFFER,null);gl.viewport(0,0,cv.width,cv.height);gl.disable(gl.DEPTH_TEST);gl.useProgram(post.p);gl.uniform1i(post.u('uT'),3);gl.uniform1f(post.u('uCalm'),day()?1:0);gl.uniform1f(post.u('uTime'),time%100);gl.uniform1f(post.u('uFear'),state==='menu'?0:fear);gl.uniform1f(post.u('uDead'),state==='dying'?clamp(dead-.6,0,.9):0);gl.bindVertexArray(null);gl.drawArrays(gl.TRIANGLES,0,3);
 }
 let last=performance.now();
 function loop(now){
  const raw=(now-last)/1000,dt=Math.min(raw,.05);last=now;
  if(state!=='pause'&&state!=='end'){time+=dt;if(state==='play')update(dt);if(state==='dying'){dead+=dt;if(dead>1.7)finish(false)}render(dt)}
- frames++;fpsT+=raw;if(fpsT>1){const fps=frames/fpsT;$('fps').textContent=$('oF').checked?`${fps.toFixed(0)} fps · ${rt.w}×${rt.h}`:'';
+ skipShow();dbgInfo();frames++;fpsT+=raw;if(fpsT>1){const fps=frames/fpsT;$('fps').textContent=$('oF').checked?`${fps.toFixed(0)} fps · ${rt.w}×${rt.h}`:'';
   if($('oA').checked&&state==='play'&&q<3){if(fps<38&&autoScale>.5){autoScale*=.85;resize()}else if(fps>57&&autoScale<1){if(++lowT>4){autoScale=Math.min(1,autoScale*1.1);resize();lowT=0}}else lowT=0}
   frames=0;fpsT=0}
  requestAnimationFrame(loop)}
@@ -535,26 +887,93 @@ let touchDev=matchMedia('(pointer:coarse)').matches;const stick={x:0,y:0};
 const coarse=touchDev,pcHelp=document.querySelector('.keys').innerHTML;
 function setControls(){const v=$('oC').value;touchDev=v==='auto'?coarse:v==='phone';document.querySelector('.keys').innerHTML=touchDev?'Left side moves. Drag on the right to look. Buttons use, run, crouch and switch the flashlight.<br>Wear headphones. Your microphone is live and is not recorded or sent anywhere. Contains screams, sudden faces and flashing light (faces can be turned off in Options).':pcHelp;if(touchDev&&document.pointerLockElement)document.exitPointerLock()}
 let optsFrom='menu';
-function show(id){for(const s of document.querySelectorAll('.screen'))s.classList.toggle('on',s.id===id);$('hud').style.display=id?'none':'block';$('touch').style.display=!id&&touchDev?'block':'none'}
-function lock(){if(touchDev||document.pointerLockElement)return;const fail=()=>say('Mouse lock blocked. Click again, or drag to look.');const plain=()=>{try{const p=cv.requestPointerLock();if(p&&p.catch)p.catch(fail)}catch(e){fail()}};try{const p=cv.requestPointerLock({unadjustedMovement:true});if(p&&p.catch)p.catch(e=>e.name==='NotSupportedError'?plain():fail())}catch(e){plain()}}
-document.addEventListener('pointerlockerror',()=>say('Mouse lock blocked. Click again, or drag to look.'));
+function show(id){if(id)pitchC.style.display='none';document.getElementById('hand').style.display=id?'none':'block';for(const s of document.querySelectorAll('.screen'))s.classList.toggle('on',s.id===id);$('hud').style.display=id?'none':'block';$('touch').style.display=!id&&touchDev?'block':'none'}
+function lock(){if(touchDev||document.pointerLockElement)return;const fail=()=>say('Mouse lock nahi hua. Dobara click karo, ya drag karke dekho.');const plain=()=>{try{const p=cv.requestPointerLock();if(p&&p.catch)p.catch(fail)}catch(e){fail()}};try{const p=cv.requestPointerLock({unadjustedMovement:true});if(p&&p.catch)p.catch(e=>e.name==='NotSupportedError'?plain():fail())}catch(e){plain()}}
+document.addEventListener('pointerlockerror',()=>say('Mouse lock nahi hua. Dobara click karo, ya drag karke dekho.'));
 function unlock(){if(document.pointerLockElement)document.exitPointerLock()}
 function play(fresh){initAudio();if(touchDev){try{document.documentElement.requestFullscreen().then(()=>screen.orientation.lock('landscape')).catch(()=>{})}catch(e){}}if(fresh)reset();state='play';show(null);lock()}
-function pause(){if(state!=='play')return;state='pause';show('pause');unlock();for(const k in keys)keys[k]=0;stick.x=stick.y=0;fingers.clear();knob();for(const b of document.querySelectorAll('.held'))b.classList.remove('held');if(ac)ac.suspend()}
-function toMenu(){state='menu';show('menu');unlock();if(ac){ac.resume();mGain.gain.value=0}}
-function finish(won){face.classList.remove('on');state='end';unlock();show('end');$('eT').textContent=won?'YOU GOT OUT':'YOU DIED';$('eS').textContent=won?'Dawn outside. Behind you, every light in St. Ilse goes dark at once.':`It heard you. Fuses recovered: ${fuses} of 3. Stay silent, crouch when it is near, and move away from where you last made a noise.`;if(mGain)mGain.gain.value=0}
-$('bStart').onclick=calibrate;$('bRetry').onclick=calibrate;$('bEnter').onclick=()=>play(true);$('bAgain').onclick=()=>play(true);
+function pause(){if(state!=='play')return;synth?.cancel();state='pause';show('pause');unlock();for(const k in keys)keys[k]=0;stick.x=stick.y=0;fingers.clear();knob();for(const b of document.querySelectorAll('.held'))b.classList.remove('held');if(ac)ac.suspend()}
+function toMenu(){synth?.cancel();state='menu';show('menu');unlock();if(ac){ac.resume();mGain.gain.value=0}}
+function finish(won){face.classList.remove('on');synth?.cancel();state='end';unlock();show('end');fin=0;const good=won===true,ans=won==='answered';
+ $('eT').textContent=good?'AAKHRI DIYA':ans?'TUMNE JAWAB DIYA':'TUM MAAR GAYE';
+ $('eS').textContent=good?'Tum kuch nahi bole. Awaaz ruki rahi, royi, phir chali gayi. Dopahar ko police ko Rohan aakhri ward mein sota mila, zinda, par bol nahi pa raha tha. Dadi ne jaake sab sach bata diya. Shaam ko mandir ki ghanti Munna ke liye ek baar baji. Tab se Shanti Devi Hospital shaant hai. THE END.':ans?'“Priya?” tumne poocha. Rona ruk gaya. “Accha,” Sister Kamla ne tumhare kaan ke paas kaha. “Ab chup.” Mummy aaj bhi raat ko jaagti hai, gate ki awaaz ke intezaar mein. THE END.':`Chup. Sister Kamla ne sun liya. Fuse mile: 3 mein se ${fuses}. Chup raho, woh paas ho toh jhuk jao, aur jahan awaaz ki thi wahan se hat jao.`;if(mGain)mGain.gain.value=0}
+$('bStart').onclick=calibrate;$('bRetry').onclick=calibrate;$('bEnter').onclick=()=>{play(true);chapter(1)};$('bAgain').onclick=()=>play(true);
 $('bCalBack').onclick=()=>{calRun++;toMenu()};$('bRes').onclick=()=>play(false);
 $('bMenu').onclick=$('bQuit').onclick=toMenu;
 $('bOpt').onclick=()=>{optsFrom='menu';show('opts')};$('bOpt2').onclick=()=>{optsFrom='pause';show('opts')};
 $('bBack').onclick=()=>show(optsFrom);
+
 $('oQ').onchange=e=>{q=+e.target.value;autoScale=1;setupShadow();resize();if(state==='pause'){time+=.001;render(0)}save()};
 $('oV').oninput=e=>{if(master)master.gain.value=+e.target.value};
 function save(){try{localStorage.setItem('nightward',JSON.stringify(['oQ','oS','oV','oB','oA','oF','oM','oJ','oC'].map(i=>$(i).type==='checkbox'?$(i).checked:$(i).value)))}catch(e){}}
 try{const v=JSON.parse(localStorage.getItem('nightward'));if(v)['oQ','oS','oV','oB','oA','oF','oM','oJ','oC'].forEach((id,i)=>{const e=$(id);if(v[i]===undefined)return;if(e.type==='checkbox')e.checked=v[i];else e.value=v[i]});q=+$('oQ').value;setupShadow();resize()}catch(e){}
 $('opts').addEventListener('change',save);
 setControls();$('oC').addEventListener('change',()=>{setControls();save()});
-function press(code){if(state==='play'){if(code==='KeyF'){if(P.bat>0){P.light=!P.light;noise(4000,.05,.3,'highpass')}}if(code==='KeyE')interact();if(code==='Escape'||code==='KeyP')pause()}}
+/* ---------- good ending, shown scene by scene ---------- */
+Object.assign(HI,{"Dopahar. Police ko Rohan aakhri ward mein mila. Woh so raha tha.": "दोपहर। पुलिस को रोहन आख़िरी वार्ड में मिला। वो सो रहा था।", "Police: “Ladka zinda hai! Par kuch bol nahi pa raha.”": "लड़का ज़िंदा है! पर कुछ बोल नहीं पा रहा।", "Dadi: “Sahab, ab main chup nahi rahungi. Munna ke saath jo hua, maine dekha tha.”": "साहब, अब मैं चुप नहीं रहूँगी। मुन्ना के साथ जो हुआ, मैंने देखा था।", "Police: “Itne saal baad? Theek hai, amma. Sab likhwaiye.”": "इतने साल बाद? ठीक है, अम्मा। सब लिखवाइए।", "Shaam ko mandir ki ghanti Munna ke liye ek baar baji.": "शाम को मंदिर की घंटी मुन्ना के लिए एक बार बजी।", "Pandit ji: “Uski maa ka intezaar aaj khatam hua.”": "उसकी माँ का इंतज़ार आज ख़त्म हुआ।", "Bablu ki tapri par chaar cutting. Rohan chup hai, par muskurata hai.": "बबलू की टपरी पर चार कटिंग। रोहन चुप है, पर मुस्कुराता है।", "Rohan ek parchi par likhta hai: “Teen sau chalis kal dunga.”": "रोहन एक पर्ची पर लिखता है: तीन सौ चालीस कल दूँगा।"});
+let scene=0,epiQ=[],epiT=0;
+const sKh=limb(.64,.17,.13,20,10,6);
+const EPI=[
+ {at:()=>[cc(21),cc(33.9),0,-.42,1.85],get who(){return[[cc(21),cc(32),sWh,'Rohan'],[cc(21)-.75,cc(31.6),sKh,'Police'],[cc(21)+.75,cc(32.2),sKh,'Police']]},lines:["Dopahar. Police ko Rohan aakhri ward mein mila. Woh so raha tha.","Police: “Ladka zinda hai! Par kuch bol nahi pa raha.”"]},
+ {at:()=>[-37,10.7,Math.PI,-.08,1.6],get who(){return[[-38,14,sWh,'Dadi'],[-36,14,sKh,'Police'],[-35,16,sOr,'Mummy']]},lines:["Dadi: “Sahab, ab main chup nahi rahungi. Munna ke saath jo hua, maine dekha tha.”","Police: “Itne saal baad? Theek hai, amma. Sab likhwaiye.”"]},
+ {at:()=>[-31,-66,-Math.PI/2,.04,1.7],get who(){return[[-27.4,-65,sWh,'Dadi'],[-27.2,-67.2,sOr,'Pandit']]},lines:["Shaam ko mandir ki ghanti Munna ke liye ek baar baji.","Pandit ji: “Uski maa ka intezaar aaj khatam hua.”"],bell:1},
+ {at:()=>[-36.4,-32.6,0,-.1,1.6],get who(){return[[-36.6,-35.4,sRed,'Rohan'],[-35.7,-36,sOr,'Priya'],[-37.6,-36,sWh,'Imran'],[-34.5,-36,sWh,'Bablu']]},lines:["Bablu ki tapri par chaar cutting. Rohan chup hai, par muskurata hai.","Rohan ek parchi par likhta hai: “Teen sau chalis kal dunga.”"]}];
+function setScene(n){scene=n;const E_=EPI[n],[x,z,yaw,pitch,h]=E_.at();Object.assign(P,{x,z,yaw,pitch,h,noise:0,light:false});epiQ=[...E_.lines];epiT=0;line(epiQ.shift());if(E_.bell)for(const f of[523,1250,1790])tone(f,f*.995,3,.1)}
+function startEpilogue(){synth?.cancel();ch=6;cric=null;fin=0;sQ=[];cut=null;drawHand();ghost=null;fear=dark=shake=0;face.classList.remove('on');if(mGain)mGain.gain.value=0;if(bed)bed.gain.value=bedV.gain.value=0;$('bars').style.display='none';$('obj').textContent='';$('msg').textContent='';msgT=0;amb.textContent='';setScene(0)}
+function epiNext(){if(typed<full.length){typed=full.length;$('sub2').textContent=full;return}epiT=0;if(epiQ.length)line(epiQ.shift());else if(scene<EPI.length-1)setScene(scene+1);else{line('');finish(true)}}
+function epilogue(dt){tick(dt);$('msg').textContent=(touchDev?'✋ ':'E  ')+'Aage';$('lockTip').hidden=true;if(typed>=full.length){epiT+=dt;if((epiT>2.5&&!synth?.speaking)||epiT>10)epiNext()}}
+
+/* ---------- debug menu: Right Ctrl + Right Shift ---------- */
+const dbg=document.createElement('div');dbg.style.cssText='position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);z-index:10;display:none;width:min(560px,94vw);max-height:90vh;overflow:auto;background:#0c0c0cf2;border:1px solid #a22;border-radius:8px;padding:12px;font:13px monospace;color:#ddd;touch-action:pan-y';document.body.appendChild(dbg);
+const dbgText=document.createElement('pre');dbgText.style.cssText='position:fixed;right:10px;top:66px;z-index:4;pointer-events:none;font:11px monospace;color:#8f8;text-align:right;display:none';document.body.appendChild(dbgText);
+function dbgEl(tag,text,css,parent){const e=document.createElement(tag);e.textContent=text;e.style.cssText=css;parent.appendChild(e);return e}
+const BTN='display:inline-block;width:auto;font:12px monospace;letter-spacing:0;padding:5px 9px;margin:3px;border:1px solid #555;background:#1c1c1c;color:#eee';
+function dbgGroup(title){dbgEl('div',title,'color:#f77;margin:10px 0 3px;font-weight:bold',dbg);return dbgEl('div','','',dbg)}
+function dbgBtn(g,label,fn,stay){dbgEl('button',label,BTN,g).onclick=()=>{fn();if(!stay)dbgClose()}}
+const goTo=(x,z)=>{P.x=x;P.z=z};
+const hunt=()=>{if(ch!==4){chapter(3);chapter(4)}};
+const calmCh=n=>{if(n===4){chapter(3);chapter(4)}else{chapter(n);if(n===2){gateOpen=true;gate=1;goTo(-37,1)}}};
+{dbgEl('div','DEBUG MENU  (Right Ctrl + Right Shift / Esc se band)','font-weight:bold;font-size:14px',dbg);
+ let g=dbgGroup('Cheats');
+ for(const[k,n]of[['god','God mode'],['freeze','Monster freeze'],['deaf','Monster behra'],['noclip','Noclip'],['battery','Infinite battery'],['stamina','Infinite stamina'],['bright','Full bright'],['noscare','Random scares band'],['info','Info overlay']]){const b=dbgEl('button','',BTN,g),paint=()=>{b.textContent=n+': '+(D[k]?'ON':'OFF');b.style.background=D[k]?'#163':'#1c1c1c'};b.onclick=()=>{D[k]=!D[k];paint()};paint()}
+ g=dbgGroup('Speed');for(const v of[.5,1,2,4])dbgBtn(g,v+'x',()=>D.speed=v,true);
+ g=dbgGroup('Chapter');for(const[n,l]of[[1,'1 Ghar'],[2,'2 Kalipur'],[3,'3 Amavasya'],[4,'4 Hunt'],[5,'5 Morning']])dbgBtn(g,l,()=>calmCh(n));
+ g=dbgGroup('Story');
+ dbgBtn(g,'Agle task par teleport',()=>{const t=TASKS[ch]&&TASKS[ch][step];if(t)goTo(t[0],t[1])});
+ dbgBtn(g,'Task skip',()=>{if(TASKS[ch]&&step<TASKS[ch].length){step++;talked=step>=TASKS[ch].length;sQ=[];line('')}});
+ dbgBtn(g,'Dialogue skip',()=>{sQ=[];line('');synth?.cancel()});
+ dbgBtn(g,'Gate kholo',()=>{gateOpen=true;gate=1});
+ dbgBtn(g,'Cricket khelo',()=>{if(ch!==2)calmCh(2);sQ=[];line('');startCricket()});
+ g=dbgGroup('Hunt');
+ dbgBtn(g,'Saare fuse do',()=>{hunt();fuses=3;items=items.filter(i=>i.t!=='fuse');objective()});
+ dbgBtn(g,'Bijli ON',()=>{hunt();fuses=3;power=true;items=items.filter(i=>i.t!=='fuse');objective()});
+ dbgBtn(g,'Fuse par jao',()=>{hunt();const f=items.find(i=>i.t==='fuse');if(f)goTo(f.x,f.z)});
+ dbgBtn(g,'Panel par jao',()=>{hunt();goTo(panel.x,panel.z+1)});
+ dbgBtn(g,'Exit par jao',()=>{hunt();goTo(exit.x,exit.z+1.2)});
+ dbgBtn(g,'Battery full',()=>{P.bat=100;P.sta=100;P.light=true});
+ g=dbgGroup('Monster');
+ dbgBtn(g,'Mere saamne lao',()=>{hunt();M.x=P.x;M.z=P.z;for(const d of[4,3,2]){const x=P.x-Math.sin(P.yaw)*d,z=P.z-Math.cos(P.yaw)*d;if(!solid(x,z)){M.x=x;M.z=z;break}}M.path=[];M.grace=6});
+ dbgBtn(g,'Door bhejo',()=>{M.x=cc(1);M.z=cc(1);M.path=[];M.mode='roam';M.grace=20});
+ dbgBtn(g,'Chase shuru',()=>{hunt();M.grace=0;M.mode='chase';M.tx=P.x;M.tz=P.z;M.lost=0;M.t=0});
+ g=dbgGroup('Scares');for(const[k,l]of[['face','Face'],['ghost','Ghost'],['dark','Andhera']])dbgBtn(g,l,()=>{hunt();setTimeout(()=>{if(state==='play')jumpscare(k)},300)});
+ dbgBtn(g,'Paas wala trap girao',()=>{hunt();const t=traps.filter(t=>t.t<0).sort((a,b)=>Math.hypot(a.x-P.x,a.z-P.z)-Math.hypot(b.x-P.x,b.z-P.z))[0];if(t)fall(t)});
+ g=dbgGroup('Endings');
+ for(const[v,l]of[[true,'Good ending'],['answered','Bad ending'],[false,'Death screen']])dbgBtn(g,l,()=>{dbgClose(true);if(v===true){state='play';startEpilogue();lock()}else finish(v)},true);
+ dbgBtn(dbgGroup(''),'CLOSE',()=>{})}
+function dbgOpen(){if(state!=='play'&&state!=='pause')return;state='debug';synth?.cancel();ac?.resume();show(null);dbg.style.display='block';for(const k in keys)keys[k]=0;stick.x=stick.y=0;unlock()}
+function dbgClose(noPlay){if(state!=='debug')return;dbg.style.display='none';state='play';if(!noPlay)lock()}
+function dbgInfo(){const on=D.info&&state==='play';dbgText.style.display=on?'block':'none';if(on)dbgText.textContent=`chapter ${ch}\nx ${P.x.toFixed(1)}  z ${P.z.toFixed(1)}\nmonster ${Math.hypot(M.x-P.x,M.z-P.z).toFixed(1)} m (${M.mode})\nmic level ${voice.toFixed(0)}`}
+addEventListener('keydown',e=>{if(e.code==='ControlRight')keys.RC=1;if(e.code==='ShiftRight')keys.RS=1;
+ const combo=(e.code==='ControlRight'||e.code==='ShiftRight')&&keys.RC&&keys.RS&&!e.repeat;
+ if(state==='debug'&&(combo||e.code==='Escape')){e.preventDefault();dbgClose()}else if(combo){e.preventDefault();dbgOpen()}});
+addEventListener('keyup',e=>{if(e.code==='ControlRight')keys.RC=0;if(e.code==='ShiftRight')keys.RS=0});
+
+/* small skip button for the story chapters */
+const skipB=document.createElement('button');skipB.style.cssText='position:fixed;right:12px;top:30px;z-index:4;width:auto;display:none;font-size:12px;letter-spacing:.05em;padding:4px 10px;margin:0;border:1px solid #fff6;border-radius:12px;background:#0009;color:#fff';document.body.appendChild(skipB);
+function skipStory(){if(state!=='play'||ch>3)return;synth?.cancel();chapter(3);chapter(4);dark=shake=0}
+skipB.addEventListener('pointerdown',e=>{e.preventDefault();e.stopPropagation();skipStory()});skipB.addEventListener('mousedown',e=>e.stopPropagation());
+function skipShow(){const on=state==='play'&&ch<4;skipB.style.display=on?'block':'none';if(on){const t=touchDev?'Skip story ⏭':'Skip story (K) ⏭';if(skipB.textContent!==t)skipB.textContent=t;skipB.style.right=touchDev?'92px':'12px'}}
+function press(code){if(state==='play'){if(code==='KeyK'){skipStory();return}if(cric&&code!=='Escape'&&code!=='KeyP'){if(code==='KeyE'||code==='Space')cricPress();return}if(code==='KeyF'){if(P.bat>0){P.light=!P.light;noise(4000,.05,.3,'highpass')}}if(code==='KeyE')interact();if(code==='Escape'||code==='KeyP')pause()}}
 addEventListener('keydown',e=>{if(state==='play'){e.preventDefault();keys[e.code]=1;if(!e.repeat)press(e.code)}});
 addEventListener('keyup',e=>keys[e.code]=0);
 addEventListener('blur',pause);
