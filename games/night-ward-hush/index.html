@@ -33,6 +33,7 @@ select,input{accent-color:#a11;background:#111;color:#ddd;border:1px solid #333;
   <h1>HUSH · चुप</h1>
   <p class="sub">You never believed in ghosts. Now you are locked inside the old Shanti Devi Hospital, and Sister Kamla is blind but hears everything. Find three fuses, restore the power, and leave without making a sound.</p>
   <button id="bStart">BEGIN SHIFT</button>
+  <button id="bMP">MULTIPLAYER</button>
   <button id="bOpt">OPTIONS</button>
   <p class="keys">WASD move · Mouse look · Shift run · C crouch · F flashlight · E use · Esc pause<br>Wear headphones. Your microphone is live: whisper and it must be close, talk and it comes, scream and it charges. Audio is not recorded or sent anywhere.<br>Contains loud screams, sudden faces and flashing light. Face jumpscares can be turned off in Options.</p>
 </div>
@@ -52,6 +53,20 @@ select,input{accent-color:#a11;background:#111;color:#ddd;border:1px solid #333;
 <div class="screen" id="pause">
   <h1 style="font-size:40px">PAUSED</h1><br>
   <button id="bRes">RESUME</button><button id="bOpt2">OPTIONS</button><button id="bQuit">MAIN MENU</button>
+</div>
+<style>#mp textarea{display:block;width:min(460px,84vw);height:64px;margin:4px 0 10px;background:#111;color:#ddd;border:1px solid #444;font:11px monospace;user-select:text;-webkit-user-select:text;touch-action:auto}#mp{justify-content:flex-start;touch-action:pan-y}#mp button{padding:6px 16px;font-size:16px}</style>
+<div class="screen" id="mp">
+  <h1 style="font-size:32px">MULTIPLAYER</h1>
+  <p class="sub" style="margin-bottom:8px">2 player co-op. Internet zaroori hai (hotspot ka data chalega).</p>
+  <label class="opt">Tumhara naam<input id="mpName" maxlength="14" placeholder="Player"></label>
+  <label class="opt">Server list mein dikhao<input type="checkbox" id="mpPublic" checked></label>
+  <button id="bHost">ROOM BANAO</button>
+  <p id="mpCode" style="font:bold 30px monospace;letter-spacing:.3em;color:#fff"></p>
+  <label class="opt">Room code<input id="mpIn" maxlength="4" autocapitalize="characters" autocomplete="off" style="font:bold 18px monospace;width:110px;user-select:text;-webkit-user-select:text;touch-action:auto"></label>
+  <button id="bJoin">JOIN</button>
+  <p id="mpS" style="margin:8px 0;color:#e0a030"></p>
+  <button id="bList">SERVER LIST REFRESH</button><div id="mpList"></div>
+  <button id="bMpBack">BACK</button>
 </div>
 <div class="screen" id="cal">
   <h1 style="font-size:40px">STAY QUIET</h1><p class="sub" id="calT"></p>
@@ -407,6 +422,8 @@ async function calibrate(){const run=++calRun;state='cal';initAudio();show('cal'
 /* ---------- game state ---------- */
 const P={},M={};let state='menu',items=[],fuses=0,power=false,time=0,msgT=0,dead=0,fear=0,seen=false;
 const keys={};
+const net={on:false,host:false,pc:null,ch:null},R={x:0,z:0,yaw:0,noise:0,lv:0,h:1.65,dead:false,seen:false};
+const remoteCtl=()=>net.on&&!net.host;
 const D={god:false,freeze:false,deaf:false,noclip:false,battery:false,stamina:false,bright:false,noscare:false,info:false,speed:1};
 const say=(t,s=3)=>{$('msg').textContent=t;msgT=s};
 function objective(){$('obj').textContent=power?'Bijli aa gayi. Exit darwaze tak pahuncho.':fuses<3?`Fuse dhoondho  ${fuses} / 3`:'Fuse exit ke paas wale panel mein lagao'}
@@ -738,14 +755,18 @@ function prologue(dt){if(cric){cricket(dt);$('msg').textContent='';return}tick(d
  dark=Math.max(0,dark-dt);shake=Math.max(0,shake-dt*1.6)}
 
 /* ---------- update ---------- */
-function monster(dt){
- const dx=P.x-M.x,dz=P.z-M.z,dist=Math.hypot(dx,dz);M.grace-=dt;
- const lv=listen(dt),awake=M.grace<=0&&!D.deaf;
+function monster(dt){if(remoteCtl()){listen(dt);monsterSound(dt);return}
+ M.grace-=dt;
+ let lv=listen(dt);const myLv=lv,awake=M.grace<=0&&!D.deaf;
+ /* in co-op the creature follows whoever is making the more noticeable sound */
+ const pull=(o,l)=>{const d=Math.hypot(o.x-M.x,o.z-M.z);return l>0&&d<[0,5,16,99][l]?100+l*20-d:d<o.noise?50-d:-1};
+ let T=P;if(net.on&&pull(R,R.lv)>pull(P,lv)){T=R;lv=R.lv}
+ const dx=T.x-M.x,dz=T.z-M.z,dist=Math.hypot(dx,dz);
  const spoke=awake&&lv>0&&dist<[0,5,16,99][lv];
- const stepped=awake&&dist<P.noise;
- if(spoke&&lv===3){if(M.mode!=='chase'){sting();say('USNE SUN LIYA.',2);noise(900,1.2,.5,'bandpass');M.t=0}M.mode='chase';M.lost=0;M.tx=P.x;M.tz=P.z}
- else if(spoke||stepped){const fresh=Math.hypot((M.tx??1e9)-P.x,(M.tz??1e9)-P.z)>1.2||!M.path.length;M.tx=P.x;M.tz=P.z;
-  if(M.mode==='chase')M.lost=0;else{if(M.mode!=='hunt'&&spoke)say('Koi tumhari awaaz ki taraf muda hai.',2.5);M.mode='hunt';if(fresh)M.path=findPath(M.x,M.z,P.x,P.z)}}
+ const stepped=awake&&dist<T.noise;
+ if(spoke&&lv===3){if(M.mode!=='chase'){sting();say('USNE SUN LIYA.',2);noise(900,1.2,.5,'bandpass');M.t=0}M.mode='chase';M.lost=0;M.tx=T.x;M.tz=T.z}
+ else if(spoke||stepped){const fresh=Math.hypot((M.tx??1e9)-T.x,(M.tz??1e9)-T.z)>1.2||!M.path.length;M.tx=T.x;M.tz=T.z;
+  if(M.mode==='chase')M.lost=0;else{if(M.mode!=='hunt'&&spoke)say('Koi tumhari awaaz ki taraf muda hai.',2.5);M.mode='hunt';if(fresh)M.path=findPath(M.x,M.z,T.x,T.z)}}
  if(M.mode==='chase'){M.lost+=dt;if(M.lost>3)M.mode='hunt';M.t-=dt;if(M.t<=0){M.path=findPath(M.x,M.z,M.tx,M.tz);M.t=.35}}
  else if(!M.path.length){M.mode='roam';let c=randomCell();if(rnd()<.45){c=[P.x,P.z]}if(M.grace>0)c=[cc(1),cc(1+(rnd()*7|0))];M.path=findPath(M.x,M.z,c[0],c[1])}
  let t=M.path[0];
@@ -755,15 +776,20 @@ function monster(dt){
  if(M.wait>0){M.wait-=dt;if(!spoke&&!stepped)t=null}
  if(D.freeze)t=null;
  if(t){const ex=t[0]-M.x,ez=t[1]-M.z,d=Math.hypot(ex,ez);if(d<.2){M.path.shift();if(!M.path.length&&M.mode!=='roam')M.wait=2.5}else{let a=Math.atan2(ex,ez)-M.yaw;a=Math.atan2(Math.sin(a),Math.cos(a));M.yaw+=a*Math.min(1,dt*8);const s=Math.min(d,speed*dt),nx=M.x+ex/d*s,nz=M.z+ez/d*s;if(!solid(nx,M.z))M.x=nx;if(!solid(M.x,nz))M.z=nz;M.walk+=s*2.6}}
+ monsterSound(dt);
+ if(!D.god&&M.grace<=0&&dist<.8&&los(M.x,M.z,P.x,P.z)){state='dying';dead=0;ghost=null;scream();showFace(900);unlock();if(mGain)mGain.gain.value=0}
+ if(net.on&&!R.dead&&M.grace<=0&&Math.hypot(R.x-M.x,R.z-M.z)<.8&&los(M.x,M.z,R.x,R.z)){R.dead=true;send({die:1})}
+}
+function die(){state='dying';dead=0;ghost=null;scream();showFace(900);unlock();if(mGain)mGain.gain.value=0}
+function monsterSound(dt){const dx=P.x-M.x,dz=P.z-M.z,dist=Math.hypot(dx,dz);
  const n=M.walk/Math.PI|0;if(n!==M.stepN){M.stepN=n;const v=clamp(1-dist/18,0,1),rel=Math.sin(P.yaw-Math.atan2(-dx,-dz)+Math.PI);if(v>0)noise(190,.22,v*v*1.4*(los(M.x,M.z,P.x,P.z)?1:.5),'lowpass',clamp(rel,-.9,.9))}
  if(mGain){const v=clamp(1-dist/16,0,1);mGain.gain.setTargetAtTime(v*v*(M.mode==='chase'?.9:.4),ac.currentTime,.1);if(mPan.pan){const rx=Math.cos(P.yaw),rz=-Math.sin(P.yaw);mPan.pan.setTargetAtTime(clamp(-(dx*rx+dz*rz)/(dist||1),-1,1),ac.currentTime,.05)}}
  const target=M.mode==='chase'?1:clamp(1-dist/11,0,1)*.7;fear+=(target-fear)*Math.min(1,dt*2);
  if(!seen&&dist<12&&los(M.x,M.z,P.x,P.z)&&-(dx*-Math.sin(P.yaw)+dz*-Math.cos(P.yaw))/dist>.8){seen=true;sting()}
- if(!D.god&&M.grace<=0&&dist<.8&&los(M.x,M.z,P.x,P.z)){state='dying';dead=0;ghost=null;scream();showFace(900);unlock();if(mGain)mGain.gain.value=0}
 }
 function interact(){if(ch===6){epiNext();return}if(ch===5&&fin){if(fin>5)finish('answered');return}if(calm()){converse();return}
- for(let i=0;i<items.length;i++){const it=items[i];if(Math.hypot(it.x-P.x,it.z-P.z)<1.6){items.splice(i,1);tone(520,900,.15,.2,'triangle');noise(3000,.08,.2,'highpass');if(it.t==='fuse'){fuses++;if(fuses===2)jumpscare('face');say(fuses<3?'Fuse mil gaya. Usne sun liya.':'Teeno fuse mil gaye. Exit par wapas jao.');if(M.mode!=='chase'){M.mode='hunt';M.path=findPath(M.x,M.z,P.x,P.z);M.grace=Math.min(M.grace,5)}objective()}else{P.bat=Math.min(100,P.bat+45);say('Battery +45')}return}}
- if(Math.hypot(panel.x-P.x,panel.z-P.z)<2&&!power){if(fuses===3){power=true;tone(40,220,2,.4,'sawtooth');noise(800,1,.6);say('Bijli aa gayi. Aur shor bhi.');M.mode='hunt';M.path=findPath(M.x,M.z,P.x,P.z);objective()}else say('Panel mein teen fuse chahiye.')}
+ for(let i=0;i<items.length;i++){const it=items[i];if(Math.hypot(it.x-P.x,it.z-P.z)<1.6){items.splice(i,1);send({take:[it.x,it.z]});tone(520,900,.15,.2,'triangle');noise(3000,.08,.2,'highpass');if(it.t==='fuse'){fuses++;if(fuses===2)jumpscare('face');say(fuses<3?'Fuse mil gaya. Usne sun liya.':'Teeno fuse mil gaye. Exit par wapas jao.');if(M.mode!=='chase'){M.mode='hunt';M.path=findPath(M.x,M.z,P.x,P.z);M.grace=Math.min(M.grace,5)}objective()}else{P.bat=Math.min(100,P.bat+45);say('Battery +45')}return}}
+ if(Math.hypot(panel.x-P.x,panel.z-P.z)<2&&!power){if(fuses===3){power=true;send({power:1});tone(40,220,2,.4,'sawtooth');noise(800,1,.6);say('Bijli aa gayi. Aur shor bhi.');M.mode='hunt';M.path=findPath(M.x,M.z,P.x,P.z);objective()}else say('Panel mein teen fuse chahiye.')}
  else if(Math.hypot(exit.x-P.x,exit.z-P.z)<2){if(power)chapter(5);else{noise(300,.3,.7);say('Band hai. Lock kholne ke liye bijli chahiye.')}}
 }
 function update(dt){if(ch===6){epilogue(dt);return}
@@ -841,6 +867,7 @@ function drawWorld(pr,withGlow){
  const um=pr.u('uM'),draw=(mesh,m)=>{gl.uniformMatrix4fv(um,false,m);gl.bindVertexArray(mesh.vao);gl.drawArrays(gl.TRIANGLES,0,mesh.n)};
  draw(sceneMesh,ident());
  drawTraps(draw);
+ if(net.on&&ch===4){/* feet stay on the floor; only the upper body lowers when crouching */const h=clamp(R.h||1.65,.85,1.65),sink=1.65-h,root=chain(trans(R.x,0,R.z),rotY(R.yaw+Math.PI));for(const k of[-1,1]){draw(pLeg,chain(root,trans(k*.1,.85,0)));draw(pArm,chain(root,trans(k*.2,1.42-sink,0),rotZ(k*.12)))}draw(sOr,chain(root,trans(0,1.46-sink,0)));draw(headS,chain(root,trans(0,1.75-sink,0)));draw(hairCap,chain(root,trans(0,1.76-sink,-.01)))}
  if(calm())people(draw);else{draw(chappalM,trans(cc(21),0,cc(30)));creature(draw)}
  if(ghost){const k={x:M.x,z:M.z,yaw:M.yaw,mode:M.mode};Object.assign(M,{x:ghost.x,z:ghost.z,yaw:Math.atan2(P.x-ghost.x,P.z-ghost.z),mode:'chase'});creature(draw);Object.assign(M,k)}
  for(const it of calm()?[]:items){const m=chain(trans(it.x,.35+Math.sin(time*2+it.x)*.04,it.z),rotY(time*1.5),rotZ(.4));draw(it.t==='fuse'?itemFuse:itemBat,m)}
@@ -876,7 +903,7 @@ function render(dt){
 let last=performance.now();
 function loop(now){
  const raw=(now-last)/1000,dt=Math.min(raw,.05);last=now;
- if(state!=='pause'&&state!=='end'){time+=dt;if(state==='play')update(dt);if(state==='dying'){dead+=dt;if(dead>1.7)finish(false)}render(dt)}
+ if((state!=='pause'||net.on)&&state!=='end'){time+=dt;if(state==='play'||(net.on&&state==='pause'))update(dt);if(state==='dying'){dead+=dt;if(dead>1.7)finish(false)}render(dt)}
  skipShow();dbgInfo();frames++;fpsT+=raw;if(fpsT>1){const fps=frames/fpsT;$('fps').textContent=$('oF').checked?`${fps.toFixed(0)} fps · ${rt.w}×${rt.h}`:'';
   if($('oA').checked&&state==='play'&&q<3){if(fps<38&&autoScale>.5){autoScale*=.85;resize()}else if(fps>57&&autoScale<1){if(++lowT>4){autoScale=Math.min(1,autoScale*1.1);resize();lowT=0}}else lowT=0}
   frames=0;fpsT=0}
@@ -892,12 +919,12 @@ function lock(){if(touchDev||document.pointerLockElement)return;const fail=()=>s
 document.addEventListener('pointerlockerror',()=>say('Mouse lock nahi hua. Dobara click karo, ya drag karke dekho.'));
 function unlock(){if(document.pointerLockElement)document.exitPointerLock()}
 function play(fresh){initAudio();if(touchDev){try{document.documentElement.requestFullscreen().then(()=>screen.orientation.lock('landscape')).catch(()=>{})}catch(e){}}if(fresh)reset();state='play';show(null);lock()}
-function pause(){if(state!=='play')return;synth?.cancel();state='pause';show('pause');unlock();for(const k in keys)keys[k]=0;stick.x=stick.y=0;fingers.clear();knob();for(const b of document.querySelectorAll('.held'))b.classList.remove('held');if(ac)ac.suspend()}
-function toMenu(){synth?.cancel();state='menu';show('menu');unlock();if(ac){ac.resume();mGain.gain.value=0}}
-function finish(won){face.classList.remove('on');synth?.cancel();state='end';unlock();show('end');fin=0;const good=won===true,ans=won==='answered';
+function pause(){if(state!=='play')return;synth?.cancel();state='pause';show('pause');unlock();for(const k in keys)keys[k]=0;stick.x=stick.y=0;fingers.clear();knob();for(const b of document.querySelectorAll('.held'))b.classList.remove('held');if(ac&&!net.on)ac.suspend()}
+function toMenu(){netStop();synth?.cancel();state='menu';show('menu');unlock();if(ac){ac.resume();mGain.gain.value=0}}
+function finish(won,fromNet){if(!fromNet)send({end:won});face.classList.remove('on');synth?.cancel();state='end';unlock();show('end');fin=0;const good=won===true,ans=won==='answered';
  $('eT').textContent=good?'AAKHRI DIYA':ans?'TUMNE JAWAB DIYA':'TUM MAAR GAYE';
  $('eS').textContent=good?'Tum kuch nahi bole. Awaaz ruki rahi, royi, phir chali gayi. Dopahar ko police ko Rohan aakhri ward mein sota mila, zinda, par bol nahi pa raha tha. Dadi ne jaake sab sach bata diya. Shaam ko mandir ki ghanti Munna ke liye ek baar baji. Tab se Shanti Devi Hospital shaant hai. THE END.':ans?'“Priya?” tumne poocha. Rona ruk gaya. “Accha,” Sister Kamla ne tumhare kaan ke paas kaha. “Ab chup.” Mummy aaj bhi raat ko jaagti hai, gate ki awaaz ke intezaar mein. THE END.':`Chup. Sister Kamla ne sun liya. Fuse mile: 3 mein se ${fuses}. Chup raho, woh paas ho toh jhuk jao, aur jahan awaaz ki thi wahan se hat jao.`;if(mGain)mGain.gain.value=0}
-$('bStart').onclick=calibrate;$('bRetry').onclick=calibrate;$('bEnter').onclick=()=>{play(true);chapter(1)};$('bAgain').onclick=()=>play(true);
+$('bStart').onclick=calibrate;$('bRetry').onclick=calibrate;$('bEnter').onclick=()=>{play(true);chapter(1)};$('bAgain').onclick=()=>{if(!net.on)play(true);else if(net.host)netStart();else $('eS').textContent='Host ke dobara start karne ka intezaar karo.'};
 $('bCalBack').onclick=()=>{calRun++;toMenu()};$('bRes').onclick=()=>play(false);
 $('bMenu').onclick=$('bQuit').onclick=toMenu;
 $('bOpt').onclick=()=>{optsFrom='menu';show('opts')};$('bOpt2').onclick=()=>{optsFrom='pause';show('opts')};
@@ -922,6 +949,47 @@ function setScene(n){scene=n;const E_=EPI[n],[x,z,yaw,pitch,h]=E_.at();Object.as
 function startEpilogue(){synth?.cancel();ch=6;cric=null;fin=0;sQ=[];cut=null;drawHand();ghost=null;fear=dark=shake=0;face.classList.remove('on');if(mGain)mGain.gain.value=0;if(bed)bed.gain.value=bedV.gain.value=0;$('bars').style.display='none';$('obj').textContent='';$('msg').textContent='';msgT=0;amb.textContent='';setScene(0)}
 function epiNext(){if(typed<full.length){typed=full.length;$('sub2').textContent=full;return}epiT=0;if(epiQ.length)line(epiQ.shift());else if(scene<EPI.length-1)setScene(scene+1);else{line('');finish(true)}}
 function epilogue(dt){tick(dt);$('msg').textContent=(touchDev?'✋ ':'E  ')+'Aage';$('lockTip').hidden=true;if(typed>=full.length){epiT+=dt;if((epiT>2.5&&!synth?.speaking)||epiT>10)epiNext()}}
+
+/* ---------- local co-op: direct WebRTC link on the same network, codes swapped by hand ---------- */
+const mpSay=t=>$('mpS').textContent=t;
+function send(o){if(net.on&&net.ch?.open)net.ch.send(JSON.stringify(o))}
+function netStop(){const{pc,beacon,ch}=net;net.on=false;net.pc=net.beacon=net.ch=null;try{ch?.close();beacon?.destroy();pc?.destroy()}catch(e){}if($('mpCode'))$('mpCode').textContent=''}
+/* PeerJS: its free public server only introduces the two players; game data then goes directly between them */
+let lib=null;
+const loadPeer=()=>window.Peer?Promise.resolve():lib||(lib=new Promise((ok,no)=>{const t=document.createElement('script');t.src='https://cdnjs.cloudflare.com/ajax/libs/peerjs/1.5.4/peerjs.min.js';t.onload=ok;t.onerror=()=>{lib=null;t.remove();no(Error('internet check karo'))};document.head.appendChild(t)}));
+const ROOM='hushkp1-room-',SLOT='hushkp1-list-',SLOTS=12;
+const myName=()=>($('mpName').value.trim()||'Player').slice(0,14);
+const openPeer=id=>new Promise((ok,no)=>{const pr=id?new Peer(id):new Peer(),t=setTimeout(()=>{pr.destroy();no(Error('server se jawab nahi aaya'))},9000);pr.once('open',()=>{clearTimeout(t);ok(pr)});pr.once('error',e=>{clearTimeout(t);pr.destroy();no(e)})});
+async function micReady(){initAudio();mpSay('Mic allow karo aur 2 second chup raho...');if(!await openMic())return;const got=[],id=setInterval(()=>mic&&got.push(micDb()),60);await new Promise(r=>setTimeout(r,2000));clearInterval(id);const v=got.filter(v=>v>-95).sort((a,b)=>a-b);floor=v.length?clamp(v[v.length*.7|0],-75,-25):-70}
+function wire(c){net.ch=c;c.on('open',()=>{if(net.ch!==c)return;net.on=true;mpSay('Connected!');if(net.host)netStart()});c.on('data',d=>{if(net.ch!==c)return;const m=JSON.parse(d);if(m.full){netStop();mpSay('Room full hai.')}else netGot(m)});c.on('close',()=>{if(net.ch!==c)return;net.ch=null;if(net.on){net.on=false;say('Dost disconnect ho gaya.',5)}})}
+let busy=false;
+async function guard(fn){if(busy)return;busy=true;try{await loadPeer();await fn()}catch(e){netStop();mpSay('Nahi ho paya: '+(e.type==='peer-unavailable'?'yeh room nahi mila':e.message||e.type))}busy=false}
+const mpHost=()=>guard(async()=>{netStop();await micReady();net.host=true;mpSay('Room ban raha hai...');let code;
+ code=Array.from({length:4},()=>'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'[Math.random()*32|0]).join('');
+ const pc=net.pc=await openPeer(ROOM+code);
+ pc.on('connection',c=>{if(net.ch){c.on('open',()=>{c.send(JSON.stringify({full:1}));setTimeout(()=>c.close(),500)});return}wire(c)});
+ pc.on('disconnected',()=>{if(net.pc===pc)pc.reconnect()});
+ $('mpCode').textContent=code;mpSay('Yeh code dost ko batao. Uske join karte hi game shuru hoga.');
+ if($('mpPublic').checked){const name=myName();for(let i=0;i<SLOTS;i++){try{const b=await openPeer(SLOT+i);if(net.pc!==pc){b.destroy();return}net.beacon=b;b.on('connection',c=>c.on('open',()=>{c.send({name,code,full:!!net.ch});setTimeout(()=>c.close(),1500)}));b.on('disconnected',()=>{if(net.beacon===b)b.reconnect()});return}catch(e){if(e.type!=='unavailable-id')throw e}}mpSay('List bhari hui hai. Code se join ho sakta hai: '+code)}});
+const mpJoin=()=>guard(async()=>{const code=$('mpIn').value.trim().toUpperCase();if(code.length!==4){mpSay('4 akshar ka room code daalo.');return}netStop();await micReady();net.host=false;mpSay('Room dhoondh rahe hain...');
+ const pc=net.pc=await openPeer();pc.on('error',e=>{if(net.pc===pc){netStop();mpSay(e.type==='peer-unavailable'?'Yeh room nahi mila.':'Connection error: '+e.type)}});wire(pc.connect(ROOM+code,{reliable:true}));
+ setTimeout(()=>{if(net.pc===pc&&!net.on){netStop();mpSay('Connect nahi hua. Code aur internet check karo.')}},12000)});
+const mpList=()=>guard(async()=>{const box=$('mpList');box.textContent='Dhoondh rahe hain...';let pr;try{pr=await openPeer()}catch(e){box.textContent='';throw e}
+ const found=[];pr.on('error',()=>{});for(let i=0;i<SLOTS;i++){const c=pr.connect(SLOT+i);c.on('data',d=>found.push(d))}
+ await new Promise(r=>setTimeout(r,4000));pr.destroy();box.textContent=found.length?'':'Abhi koi public room nahi hai.';
+ for(const r of found){const b=document.createElement('button'),code=String(r.code).slice(0,4);b.textContent=String(r.name).slice(0,14)+'  ·  '+code+'  ·  '+(r.full?'FULL':'1/2 JOIN');b.disabled=!!r.full;b.onclick=()=>{$('mpIn').value=code;mpJoin()};box.appendChild(b)}});
+function enterCoop(){play(true);R.x=P.x;R.z=P.z;R.dead=false;R.lv=R.noise=0;say('Co-op: saath raho. Kisi ek ki bhi awaaz use bula legi.',5)}
+function netStart(){enterCoop();send({start:items})}
+function netGot(d){
+ if(d.p){[R.x,R.z,R.yaw,R.noise,R.lv]=d.p;if(d.p.length>5&&isFinite(d.p[5]))R.h=d.p[5]}
+ if(d.m&&!net.host){const[x,z,yaw,walk,mode,grace]=d.m;Object.assign(M,{x,z,yaw,walk,mode,grace})}
+ if(d.start){enterCoop();items=d.start}
+ if(d.take){const i=items.findIndex(t=>Math.hypot(t.x-d.take[0],t.z-d.take[1])<.1);if(i>=0){const[it]=items.splice(i,1);if(it.t==='fuse'){fuses++;objective();say('Dost ko fuse mil gaya.');if(net.host&&M.mode!=='chase'){M.mode='hunt';M.tx=R.x;M.tz=R.z;M.path=findPath(M.x,M.z,R.x,R.z)}}}}
+ if(d.power){power=true;fuses=3;objective();say('Bijli aa gayi!')}
+ if(d.die&&state!=='dying'&&state!=='end')die();
+ if('end'in d&&state!=='end'&&!(state==='dying'&&d.end===false))finish(d.end,true)}
+setInterval(()=>{if(!net.on||state==='end'||state==='menu')return;const d={p:[P.x,P.z,P.yaw,state==='play'?P.noise:0,state==='play'&&voice>9?voice>32?3:voice>20?2:1:0,P.h]};if(net.host)d.m=[M.x,M.z,M.yaw,M.walk,M.mode,M.grace];send(d)},66);
+$('bMP').onclick=()=>{show('mp');mpSay('');mpList()};$('bMpBack').onclick=toMenu;$('bHost').onclick=mpHost;$('bJoin').onclick=mpJoin;$('bList').onclick=mpList;
 
 /* ---------- debug menu: Right Ctrl + Right Shift ---------- */
 const dbg=document.createElement('div');dbg.style.cssText='position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);z-index:10;display:none;width:min(560px,94vw);max-height:90vh;overflow:auto;background:#0c0c0cf2;border:1px solid #a22;border-radius:8px;padding:12px;font:13px monospace;color:#ddd;touch-action:pan-y';document.body.appendChild(dbg);
